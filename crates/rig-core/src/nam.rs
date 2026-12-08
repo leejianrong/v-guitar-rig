@@ -434,4 +434,28 @@ mod tests {
         assert!((out[0] - 0.5f32.tanh()).abs() < 1e-6);
         assert!((out[1] - (-2.0f32).tanh()).abs() < 1e-6);
     }
+
+    /// Native speed of the standard 16/8-channel model, for ADR-0010. Run with
+    /// `cargo test -p rig-core --release -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn native_speed_of_the_standard_model() {
+        let dil = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+        let mut h = vec![2, 1, 1, 8, 16, 3, 0, 0, 0, 10];
+        h.extend(dil);
+        h.extend([16, 1, 1, 8, 3, 1, 0, 0, 10]);
+        h.extend(dil);
+        let weights: Vec<f32> = (0..13802)
+            .map(|i| ((i * 37 % 101) as f32 - 50.0) * 1e-3)
+            .collect();
+        let mut net = Wavenet::new(&h, &weights).unwrap();
+        let input = vec![0.1f32; 48000];
+        let mut out = vec![0.0f32; 48000];
+        let t = std::time::Instant::now();
+        for _ in 0..10 {
+            net.process(&input, &mut out);
+        }
+        let secs = t.elapsed().as_secs_f64();
+        println!("native NAM: {:.1}x real time", 10.0 / secs);
+    }
 }
