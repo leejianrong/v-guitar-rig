@@ -27,3 +27,7 @@ V7 adds Neural Amp Modeler captures as a module kind (ADR-0003). Q30 allows only
 ## Consequences
 
 Buys: no new toolchain, a licence story that fits Q30, one engine for browser and Node. Costs: we own a WaveNet implementation and must keep it in step with new NAM model versions; only the architectures we port load, and the loader must refuse the rest with a clear message.
+
+## Measured (VGR-40)
+
+The Rust WaveNet matches the reference C++ runtime within 1e-4 on `wavenet_a1_standard.nam` (a 16/8-channel, 20-layer model) after a silence prewarm of one receptive field, as the reference does on reset. The core uses a rational tanh (max error 2e-4) because libm tanh dominated the cost, and builds with WASM SIMD (`.cargo/config.toml`). In Node this model runs about 1.6x real time on one core; V7's CPU-budget fallback (VGR-43) exists because bigger captures will not.

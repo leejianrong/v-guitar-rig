@@ -77,3 +77,49 @@ pub unsafe extern "C" fn rig_process(
 pub unsafe extern "C" fn rig_destroy(c: *mut Circuit) {
     drop(Box::from_raw(c));
 }
+
+use crate::nam::Wavenet;
+
+/// Build a NAM WaveNet. Returns null on error; see `rig_error_*`.
+///
+/// # Safety
+/// `header` readable for `header_len` i32s, `weights` for `weights_len` f32s.
+#[no_mangle]
+pub unsafe extern "C" fn rig_nam_load(
+    header: *const i32,
+    header_len: usize,
+    weights: *const f32,
+    weights_len: usize,
+) -> *mut Wavenet {
+    let h = std::slice::from_raw_parts(header, header_len);
+    let w = std::slice::from_raw_parts(weights, weights_len);
+    match Wavenet::new(h, w) {
+        Ok(n) => Box::into_raw(Box::new(n)),
+        Err(e) => {
+            *LAST_ERROR.lock().unwrap() = e;
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// # Safety
+/// `n` from `rig_nam_load`; `input` and `output` valid for `len` f32s.
+#[no_mangle]
+pub unsafe extern "C" fn rig_nam_process(
+    n: *mut Wavenet,
+    input: *const f32,
+    output: *mut f32,
+    len: usize,
+) {
+    (*n).process(
+        std::slice::from_raw_parts(input, len),
+        std::slice::from_raw_parts_mut(output, len),
+    );
+}
+
+/// # Safety
+/// `n` from `rig_nam_load`, not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn rig_nam_destroy(n: *mut Wavenet) {
+    drop(Box::from_raw(n));
+}

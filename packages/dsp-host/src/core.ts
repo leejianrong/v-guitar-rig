@@ -9,6 +9,9 @@ interface RigExports {
   rig_error_copy(out: number): void;
   rig_process(circuit: number, input: number, output: number, n: number): void;
   rig_destroy(circuit: number): void;
+  rig_nam_load(header: number, headerLen: number, weights: number, weightsLen: number): number;
+  rig_nam_process(nam: number, input: number, output: number, n: number): void;
+  rig_nam_destroy(nam: number): void;
 }
 
 // AudioWorkletGlobalScope has no TextEncoder/TextDecoder, so encode UTF-8 by hand.
@@ -88,6 +91,60 @@ export class RigCircuit {
     this.x.rig_free(this.outPtr, this.bytes);
     this.handle = 0;
   }
+}
+
+/** A NAM WaveNet capture running in the core (ADR-0009). Same buffer rules as `RigCircuit`. */
+export class RigNam {
+  private readonly x: RigExports;
+  private handle: number;
+  private readonly inPtr: number;
+  private readonly outPtr: number;
+  private readonly bytes: number;
+
+  /** @throws Error with the core's message when the model does not fit its architecture. */
+  constructor(
+    instance: WebAssembly.Instance,
+    model: { header: Int32Array; weights: Float32Array },
+    readonly blockFrames = 128,
+  ) {
+    this.x = instance.exports as unknown as RigExports;
+    const hp = this.x.rig_alloc(model.header.byteLength);
+    new Int32Array(this.x.memory.buffer, hp, model.header.length).set(model.header);
+    const wp = this.x.rig_alloc(model.weights.byteLength);
+    new Float32Array(this.x.memory.buffer, wp, model.weights.length).set(model.weights);
+    const h = this.x.rig_nam_load(hp, model.header.length, wp, model.weights.length);
+    this.x.rig_free(hp, model.header.byteLength);
+    this.x.rig_free(wp, model.weights.byteLength);
+    if (h === 0) throw new Error(lastError(this.x));
+    this.handle = h;
+    this.bytes = blockFrames * 4;
+    this.inPtr = this.x.rig_alloc(this.bytes);
+    this.outPtr = this.x.rig_alloc(this.bytes);
+  }
+
+  process(input: Float32Array, output: Float32Array): void {
+    const n = this.blockFrames;
+    new Float32Array(this.x.memory.buffer, this.inPtr, n).set(input.subarray(0, n));
+    this.x.rig_nam_process(this.handle, this.inPtr, this.outPtr, n);
+    output.set(new Float32Array(this.x.memory.buffer, this.outPtr, n));
+  }
+
+  destroy(): void {
+    if (this.handle === 0) return;
+    this.x.rig_nam_destroy(this.handle);
+    this.x.rig_free(this.inPtr, this.bytes);
+    this.x.rig_free(this.outPtr, this.bytes);
+    this.handle = 0;
+  }
+}
+
+function lastError(x: RigExports): string {
+  const n = x.rig_error_len();
+  const p = x.rig_alloc(n);
+  x.rig_error_copy(p);
+  const s = utf8Decode(new Uint8Array(x.memory.buffer, p, n));
+  x.rig_free(p, n);
+  return s;
 }
 
 export const DIODE_CLIPPER = `* diode clipper (2.2k + 10n lowpass into antiparallel 1N4148)

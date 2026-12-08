@@ -3,6 +3,7 @@ FROM rust:1-slim AS wasm
 WORKDIR /src
 RUN rustup target add wasm32-unknown-unknown
 COPY Cargo.toml Cargo.lock ./
+COPY .cargo .cargo
 COPY crates crates
 RUN cargo build -p rig-core --target wasm32-unknown-unknown --release
 
