@@ -3,6 +3,7 @@ import {
   BLOCK,
   Chain,
   compileModule,
+  ElectricPiano,
   type Fault,
   Framer,
   GuitarSynth,
@@ -24,7 +25,7 @@ type InMsg =
   | { type: "inspect"; slot: number }
   | { type: "probe" }
   | { type: "meter-reset" }
-  | { type: "input"; synth: boolean; level: number }
+  | { type: "input"; synth: boolean; keys: boolean; level: number }
   | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean }
   | { type: "midi"; status: number; d1: number; d2: number };
 
@@ -46,6 +47,8 @@ class RigProcessor extends AudioWorkletProcessor {
   private readonly synth = new GuitarSynth(sampleRate);
   /** Keys held on a MIDI keyboard. */
   private readonly keys = new Keys();
+  private readonly piano = new ElectricPiano(sampleRate);
+  private useKeys = false;
   private useSynth = false;
   private synthLevel = 1;
   private beatTick = 0;
@@ -79,12 +82,14 @@ class RigProcessor extends AudioWorkletProcessor {
       } else if (m.type === "meter-reset") this.meter.reset();
       else if (m.type === "input") {
         this.useSynth = m.synth;
+        this.useKeys = m.keys;
         this.synthLevel = m.level;
       } else if (m.type === "riff") {
         this.endedSent = false;
         if (m.riff) this.synth.play(m.riff, m.loop, m.keep);
         else this.synth.stop();
       } else if (m.type === "midi") {
+        this.piano.handle(m.status, m.d1, m.d2);
         if (this.keys.handle(m.status, m.d1, m.d2))
           this.port.postMessage({ type: "keys", notes: this.keys.sounding });
       } else if (m.type === "probe") {
@@ -160,6 +165,9 @@ class RigProcessor extends AudioWorkletProcessor {
       if (++this.beatTick % 16 === 0)
         // about 23 times a second: the editor's playhead
         this.port.postMessage({ type: "beat", beat: this.synth.beat, ended: this.endedOnce() });
+      for (let i = 0; i < BLOCK; i++) this.tmpIn[i] = (this.tmpIn[i] as number) * this.synthLevel;
+    } else if (this.useKeys) {
+      this.piano.process(this.tmpIn);
       for (let i = 0; i < BLOCK; i++) this.tmpIn[i] = (this.tmpIn[i] as number) * this.synthLevel;
     } else this.tmpIn.set(input ?? this.tmpOut.fill(0));
     chain.process(this.tmpIn, this.tmpOut);

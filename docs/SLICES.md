@@ -254,6 +254,24 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 
 - Synth tuning within 0.4 cents; the EBU reference reads -23.0 LUFS; preamp plus power amp match `amp@1` to 1e-5; tab parse and format round-trip.
 
+## V9: Live instruments: real guitar and MIDI keyboard
+
+**Delivers:** play a real electric guitar through an audio interface, and a USB MIDI keyboard as an electric piano, into the same board.
+
+**Build plan**
+
+1. Input device and channel picker for the Guitar source (a Focusrite's Hi-Z jacks are channels 1 and 2); input trim and a clip light.
+2. Web MIDI keyboard source: note on/off, sustain, all-notes-off, unplug handling.
+3. Polyphonic electric piano voice (8 voices, tine and pickup), shared by the worklet and Node, with an offline event-list render.
+4. Hardware check on Ubuntu with the Focusrite (`docs/hardware-checks.md`, manual).
+
+**Demo:** plug in a guitar and a keyboard, pick each as the source, and hear them through the same amp.
+
+### Test plan
+
+- **End-to-end:** a fake stereo input plays only the chosen channel; a fake MIDI port plays notes through the board and unplugging stops them.
+- **Unit:** each key within 1 cent; eight notes stay under full scale; trim of +6 dB doubles the peak.
+
 ## Later milestones (not sliced yet)
 
 - M2: circuit builder, more parts (BJT, JFET, op-amp, triode), schematic view, BOM export.
