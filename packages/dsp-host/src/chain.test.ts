@@ -164,7 +164,9 @@ describe("starter pedals pass the stability gate", () => {
       Float32Array.from({ length: n }, (_, i) => (Math.floor(i / 60) % 2 ? 1 : -1)),
     dc: (n) => new Float32Array(n).fill(1),
   };
-  for (const id of Object.keys(MODULES).filter((m) => m !== "diode-clipper@1")) {
+  // the circuit and capture modules need the real core, so their gate is in the integration tests
+  const needsCore = (m: string) => m === "diode-clipper@1" || MODULES[m]?.sampleRate !== undefined;
+  for (const id of Object.keys(MODULES).filter((m) => !needsCore(m))) {
     it.each(Object.keys(stimuli))(`${id} stays finite and bounded on %s`, (name) => {
       const c = new Chain(wasm);
       c.setSlots([slot("m", id)]);
