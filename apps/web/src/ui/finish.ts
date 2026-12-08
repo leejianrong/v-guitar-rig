@@ -10,6 +10,7 @@ export const FINISH: Record<string, { finish: string; ink: string }> = {
   "amp@1": { finish: "#1d1d20", ink: "#e8c987" },
   "preamp@1": { finish: "#1d1d20", ink: "#e8c987" },
   "poweramp@1": { finish: "#1d1d20", ink: "#e8c987" },
+  "nam-test@1": { finish: "#24303a", ink: "#9fe3d2" },
   "cab@1": { finish: "#5b4636", ink: "#f0e2cf" },
   "noise-gate@1": { finish: "#b83d3a", ink: "#fbeceb" },
 };
