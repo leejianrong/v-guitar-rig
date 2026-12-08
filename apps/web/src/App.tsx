@@ -28,6 +28,7 @@ import { InputTrim } from "./ui/InputTrim";
 import { Inspector, pairLevels } from "./ui/Inspector";
 import { Library } from "./ui/Library";
 import { Meter } from "./ui/Meter";
+import { MidiKeys } from "./ui/MidiKeys";
 import { RiffEditor } from "./ui/RiffEditor";
 import { levelAt, Scope } from "./ui/Scope";
 
@@ -211,6 +212,7 @@ export function App() {
             <option value="guitar">Guitar input</option>
             <option value="riff">Virtual guitar (riff)</option>
             <option value="file">Audio file</option>
+            <option value="keys">Keyboard (MIDI)</option>
           </select>
         </label>
         {source === "guitar" && (
@@ -250,6 +252,7 @@ export function App() {
             </label>
           </>
         )}
+        {source === "keys" && <MidiKeys rig={rig} />}
         {source === "file" && (
           <label>
             File

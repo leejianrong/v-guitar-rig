@@ -6,6 +6,7 @@ import {
   type Fault,
   Framer,
   GuitarSynth,
+  Keys,
   LoudnessMeter,
   MODULES,
   type ModuleDef,
@@ -24,7 +25,8 @@ type InMsg =
   | { type: "probe" }
   | { type: "meter-reset" }
   | { type: "input"; synth: boolean; level: number }
-  | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean };
+  | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean }
+  | { type: "midi"; status: number; d1: number; d2: number };
 
 class RigProcessor extends AudioWorkletProcessor {
   private chain: Chain | null = null;
@@ -42,6 +44,8 @@ class RigProcessor extends AudioWorkletProcessor {
   private faultsSent = 0;
   /** The virtual guitar, used in place of the input when the source is a riff. */
   private readonly synth = new GuitarSynth(sampleRate);
+  /** Keys held on a MIDI keyboard. */
+  private readonly keys = new Keys();
   private useSynth = false;
   private synthLevel = 1;
   private beatTick = 0;
@@ -80,6 +84,9 @@ class RigProcessor extends AudioWorkletProcessor {
         this.endedSent = false;
         if (m.riff) this.synth.play(m.riff, m.loop, m.keep);
         else this.synth.stop();
+      } else if (m.type === "midi") {
+        if (this.keys.handle(m.status, m.d1, m.d2))
+          this.port.postMessage({ type: "keys", notes: this.keys.sounding });
       } else if (m.type === "probe") {
         this.probeLeft = PROBE_FRAMES;
         this.probePos = 0;

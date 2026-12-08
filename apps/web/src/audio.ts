@@ -3,7 +3,7 @@ import type { Riff, Slot } from "@rig/shared";
 import wasmUrl from "../../../target/wasm32-unknown-unknown/release/rig_core.wasm?url";
 import workletUrl from "./worklet.ts?worker&url";
 
-export type Source = "tone" | "guitar" | "riff" | "file";
+export type Source = "tone" | "guitar" | "riff" | "file" | "keys";
 
 let wasm: Promise<WebAssembly.Module> | null = null;
 export const loadWasm = () => {
@@ -83,6 +83,7 @@ export class Rig {
   private faultListeners = new Set<(f: Fault[]) => void>();
   private probeListeners = new Set<(r: ProbeResult) => void>();
   private meterListeners = new Set<(m: Loudness) => void>();
+  private keyListeners = new Set<(notes: number[]) => void>();
   private beatListeners = new Set<(b: { beat: number; ended: boolean }) => void>();
 
   private constructor(
@@ -104,6 +105,7 @@ export class Rig {
       else if (m.type === "pair") for (const l of this.pairListeners) l(m);
       else if (m.type === "meter") for (const l of this.meterListeners) l(m);
       else if (m.type === "beat") for (const l of this.beatListeners) l(m);
+      else if (m.type === "keys") for (const l of this.keyListeners) l(m.notes);
       else if (m.type === "faults") for (const l of this.faultListeners) l(m.faults);
       else if (m.type === "probe-result") {
         const d = m.data as Float32Array;
@@ -172,8 +174,8 @@ export class Rig {
       player.loop = true;
       player.start();
       src = player;
-    } else if (source === "riff") {
-      src = ctx.createGain(); // silent: the worklet plays the virtual guitar itself
+    } else if (source === "riff" || source === "keys") {
+      src = ctx.createGain(); // silent: the worklet plays the virtual guitar or the keyboard itself
     } else {
       const osc = ctx.createOscillator();
       osc.frequency.value = 110;
@@ -261,6 +263,15 @@ export class Rig {
     this.node.port.postMessage({ type: "meter-reset" });
   }
   /** The virtual guitar's playhead, in beats, about 23 times a second while it plays. */
+  /** Send one MIDI message (status, data1, data2) to the keyboard voice. */
+  midi(status: number, d1: number, d2: number) {
+    this.node.port.postMessage({ type: "midi", status, d1, d2 });
+  }
+  /** The notes sounding on the keyboard, whenever they change. */
+  onKeys(l: (notes: number[]) => void) {
+    this.keyListeners.add(l);
+    return () => void this.keyListeners.delete(l);
+  }
   onBeat(l: (b: { beat: number; ended: boolean }) => void) {
     this.beatListeners.add(l);
     return () => void this.beatListeners.delete(l);
