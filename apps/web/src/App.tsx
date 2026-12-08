@@ -21,6 +21,7 @@ import {
 } from "./catalog";
 import { FrameCounter } from "./frames";
 import { renderOffline } from "./offline";
+import { AmpSwitch } from "./ui/AmpSwitch";
 import { Board, tapLabel } from "./ui/Board";
 import { InputTrim } from "./ui/InputTrim";
 import { Inspector, pairLevels } from "./ui/Inspector";
@@ -232,7 +233,8 @@ export function App() {
             onChange={(e) => setLevel(Number(e.target.value))}
           />
         </label>
-        <InputTrim rig={rig} />
+        {(source === "guitar" || source === "file") && <InputTrim rig={rig} />}
+        <AmpSwitch slots={slots} edit={edit} />
         <label>
           Output volume
           <input

@@ -22,9 +22,9 @@ const measured = STARTER_PRESETS.map((p) => {
 });
 
 describe("starter presets", () => {
-  it("are twelve, valid, uniquely named, and free of brand names", () => {
-    expect(STARTER_PRESETS).toHaveLength(12);
-    expect(new Set(STARTER_PRESETS.map((p) => p.id)).size).toBe(12);
+  it("are thirteen, valid, uniquely named, and free of brand names", () => {
+    expect(STARTER_PRESETS).toHaveLength(13);
+    expect(new Set(STARTER_PRESETS.map((p) => p.id)).size).toBe(13);
     for (const p of STARTER_PRESETS) {
       const v = validatePreset(p, KNOWN_MODULES);
       expect(v.ok, p.id).toBe(true);

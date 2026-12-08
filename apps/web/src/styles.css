@@ -1046,3 +1046,26 @@ h1 {
   color: #1a0503;
   box-shadow: 0 0 8px var(--led);
 }
+
+.ampswitch {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  padding: 2px 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.ampswitch legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ampswitch button.on {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #1a1205;
+  font-weight: 600;
+}
