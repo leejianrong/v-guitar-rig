@@ -76,3 +76,21 @@ test("input 2 stays silent when the guitar is on input 1", async ({ page }) => {
   await page.waitForTimeout(3000);
   expect(await page.evaluate(() => window.__rig?.level(110) ?? -200)).toBeLessThan(-80);
 });
+
+test("trim raises the input peak by the dials worth and the clip light holds after 0 dBFS", async ({
+  page,
+}) => {
+  await play(page, "left");
+  const peak = () => page.getByTestId("input-peak").innerText().then(Number);
+  const trim = page.getByLabel("Input trim");
+  await expect.poll(peak).toBeCloseTo(-6, 0); // the file is a 0.5 sine
+  await expect(page.getByTestId("input-clip")).toHaveAttribute("data-clipped", "false");
+  await trim.fill("6");
+  await expect.poll(peak).toBeCloseTo(0, 0);
+  await expect(page.getByTestId("input-clip")).toHaveAttribute("data-clipped", "true");
+  await page.screenshot({ path: "test-results/input-trim-clip.png" });
+  await trim.fill("0");
+  await expect(page.getByTestId("input-clip")).toHaveAttribute("data-clipped", "false", {
+    timeout: 3000,
+  });
+});

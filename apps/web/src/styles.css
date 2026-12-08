@@ -1013,3 +1013,36 @@ h1 {
     0 0 0 4px rgba(0, 0, 0, 0.5),
     0 8px 14px rgba(0, 0, 0, 0.55);
 }
+
+.trim {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+.trim label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.trimval,
+.trimpeak {
+  font-family: var(--mono);
+  min-width: 3.4em;
+  text-align: right;
+}
+.cliplight {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--muted);
+}
+.cliplight.on {
+  background: var(--led);
+  border-color: var(--led);
+  color: #1a0503;
+  box-shadow: 0 0 8px var(--led);
+}

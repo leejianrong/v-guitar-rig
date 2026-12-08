@@ -84,6 +84,8 @@ export class Rig {
     ctx: AudioContext,
     private readonly node: AudioWorkletNode,
     private readonly level: GainNode,
+    private readonly trim: GainNode,
+    private readonly peak: AnalyserNode,
     private readonly volume: GainNode,
     private readonly stream: MediaStream | null,
     private readonly synth: boolean,
@@ -174,7 +176,13 @@ export class Rig {
       src = osc;
     }
     node.port.postMessage({ type: "input", synth: source === "riff", level });
-    src.connect(gain);
+    // trim and peak reader sit first: what clips is the signal as it reaches the board
+    const trim = ctx.createGain();
+    const peak = ctx.createAnalyser();
+    peak.fftSize = 2048; // 43 ms at 48 kHz, longer than the 33 ms between reads, so no peak is missed
+    src.connect(trim);
+    trim.connect(peak);
+    trim.connect(gain);
     gain.connect(node);
     // master limiter (ADR-0004): a hard ceiling before the speakers
     const limiter = ctx.createDynamicsCompressor();
@@ -188,7 +196,7 @@ export class Rig {
     limiter.connect(out);
     out.connect(ctx.destination);
     await ctx.resume();
-    return new Rig(ctx, node, gain, out, stream, source === "riff");
+    return new Rig(ctx, node, gain, trim, peak, out, stream, source === "riff");
   }
 
   /** Silence everything and release the audio device and microphone. The Rig cannot be restarted. */
@@ -214,6 +222,19 @@ export class Rig {
   onPair(l: (p: Pair) => void) {
     this.pairListeners.add(l);
     return () => void this.pairListeners.delete(l);
+  }
+  private readonly peakBuf = new Float32Array(2048);
+  /** Gain applied to the input before the board, in dB. */
+  setTrim(db: number) {
+    this.trim.gain.value = 10 ** (db / 20);
+  }
+  /** Highest absolute sample of the trimmed input over the last 43 ms, in dBFS (-120 when silent). */
+  inputPeakDb(): number {
+    const buf = this.peakBuf;
+    this.peak.getFloatTimeDomainData(buf);
+    let m = 0;
+    for (const v of buf) m = Math.max(m, Math.abs(v));
+    return m > 1e-6 ? 20 * Math.log10(m) : -120;
   }
   setLevel(v: number) {
     this.level.gain.value = v;

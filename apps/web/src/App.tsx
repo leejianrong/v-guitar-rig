@@ -22,6 +22,7 @@ import {
 import { FrameCounter } from "./frames";
 import { renderOffline } from "./offline";
 import { Board, tapLabel } from "./ui/Board";
+import { InputTrim } from "./ui/InputTrim";
 import { Inspector, pairLevels } from "./ui/Inspector";
 import { Library } from "./ui/Library";
 import { Meter } from "./ui/Meter";
@@ -231,6 +232,7 @@ export function App() {
             onChange={(e) => setLevel(Number(e.target.value))}
           />
         </label>
+        <InputTrim rig={rig} />
         <label>
           Output volume
           <input
