@@ -10,6 +10,7 @@ export * from "./keys";
 export * from "./loudness";
 export * from "./modules";
 export * from "./nam";
+export * from "./piano";
 export * from "./presets";
 export * from "./probe";
 export * from "./render";

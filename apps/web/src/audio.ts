@@ -95,6 +95,7 @@ export class Rig {
     private readonly volume: GainNode,
     private readonly stream: MediaStream | null,
     private readonly synth: boolean,
+    private readonly keys: boolean,
   ) {
     this.ctx = ctx;
     this.sampleRate = ctx.sampleRate;
@@ -182,7 +183,12 @@ export class Rig {
       osc.start();
       src = osc;
     }
-    node.port.postMessage({ type: "input", synth: source === "riff", level });
+    node.port.postMessage({
+      type: "input",
+      synth: source === "riff",
+      keys: source === "keys",
+      level,
+    });
     // trim and peak reader sit first: what clips is the signal as it reaches the board
     const trim = ctx.createGain();
     const peak = ctx.createAnalyser();
@@ -203,7 +209,7 @@ export class Rig {
     limiter.connect(out);
     out.connect(ctx.destination);
     await ctx.resume();
-    return new Rig(ctx, node, gain, trim, peak, out, stream, source === "riff");
+    return new Rig(ctx, node, gain, trim, peak, out, stream, source === "riff", source === "keys");
   }
 
   /** Silence everything and release the audio device and microphone. The Rig cannot be restarted. */
@@ -245,7 +251,7 @@ export class Rig {
   }
   setLevel(v: number) {
     this.level.gain.value = v;
-    this.node.port.postMessage({ type: "input", synth: this.synth, level: v });
+    this.node.port.postMessage({ type: "input", synth: this.synth, keys: this.keys, level: v });
   }
   /**
    * Play `riff` on the virtual guitar, or stop with null. With `keep` an edited riff replaces the one
