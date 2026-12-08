@@ -15,3 +15,15 @@ Target: round trip <= 40 ms, no dropouts in 10 minutes (docs/QUESTIONS.md Q3).
 | Date | Interface | Browser | Round trip (ms) | 10-min dropouts | Notes |
 |------|-----------|---------|-----------------|-----------------|-------|
 | _not yet measured_ | | | | | |
+
+## V10: CLAP spike in a real host
+
+`spikes/clap` is a native CLAP effect built on `rig-core` (ADR-0010). It builds, but has not been loaded in a host.
+
+1. `cd spikes/clap && cargo build --release`, then copy `target/release/librig_clap_spike.so` to `rig-clipper-spike.clap` in `~/.clap/`.
+2. Download `clap-validator` from https://github.com/free-audio/clap-validator/releases, run `clap-validator validate ~/.clap/rig-clipper-spike.clap`, and note any failed test.
+3. Load it as an effect in a CLAP host (Reaper, Bitwig, Carla). Play a guitar or a DI track through it and turn Drive up.
+
+| Date | Host | Validator | Audio passes and distorts | Notes |
+|------|------|-----------|---------------------------|-------|
+| _not yet run_ | | | | |
