@@ -39,7 +39,7 @@ None. Round 1 closed (1 of 3 rounds used).
 | Q27 | Versioning | ASSUMED | `schema: 1` field on module and board files from day one; migrations deferred | PLAN §Implementation |
 | Q28 | UI stack | ASSUMED | TypeScript, Vite, React; Canvas2D/WebGL visuals; visuals never on the audio thread | PLAN §Implementation |
 | Q29 | Oversampling and cab | ASSUMED | 2x-4x polyphase oversampling helper for nonlinear stages; cab via partitioned FFT convolution of IR files | PLAN §Implementation |
-| Q30 | Dependency licences | ASSUMED | MIT/Apache/BSD only in the shipped path. ngspice (BSD) used as a test reference only. NAM runtime (MIT). Faust rejected (GPL toolchain) | PLAN §Open risks |
+| Q30 | Dependency licences | DECIDED | MIT/Apache/BSD only in the shipped path. ngspice (BSD) used as a test reference only. NAM runtime is MIT but needs Eigen (MPL-2.0), so inference is ported to Rust instead; captures are MIT-repo models or owner-recorded. Faust rejected (GPL toolchain) | ADR-0009 |
 | Q31 | Tone matching from a track | DEFERRED | Stem separation (Demucs, MIT) -> descriptors -> optimiser over board params using offline render. Needs Q23 | PLAN §Out |
 | Q32 | Digital twin | DEFERRED | Pitch/onset from audio plus a playability prior over fretboard positions. Expect plausible hands, not true hands | PLAN §Out |
 | Q33 | Manufacturing safety and regulation | DEFERRED | Pedals (9 V) first; tube amps carry high-voltage and certification duties | PLAN §Out |
