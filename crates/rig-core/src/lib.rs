@@ -2,6 +2,7 @@
 //! the same code runs in an AudioWorklet, in Node, and later in a native host.
 
 pub mod ffi;
+pub mod nam;
 pub mod netlist;
 pub mod oversample;
 pub mod solver;

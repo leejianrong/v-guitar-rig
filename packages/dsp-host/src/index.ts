@@ -8,6 +8,7 @@ export * from "./gate";
 export * from "./guitar";
 export * from "./loudness";
 export * from "./modules";
+export * from "./nam";
 export * from "./presets";
 export * from "./probe";
 export * from "./render";
