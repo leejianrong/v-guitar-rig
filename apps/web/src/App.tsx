@@ -3,6 +3,7 @@ import type { Riff } from "@rig/shared";
 import { useEffect, useRef, useState } from "react";
 import {
   benchmarkHeadroom,
+  benchmarkSlot,
   type GuitarInput,
   listInputs,
   loadWasm,
@@ -30,6 +31,10 @@ import { Meter } from "./ui/Meter";
 import { RiffEditor } from "./ui/RiffEditor";
 import { levelAt, Scope } from "./ui/Scope";
 
+/** A capture must render at least this many times faster than real time here, or it is not switched in. */
+const CAPTURE_MIN_RT = 2;
+const AMP_MODULES = new Set(["preamp@1", "poweramp@1", "amp@1"]);
+
 export function App() {
   const { board, link, notice, changeTick, dismissNotice, edit } = useBoard();
   const { catalog, sources } = useCatalog(link === "connected", changeTick);
@@ -53,6 +58,8 @@ export function App() {
   const [faults, setFaults] = useState<Fault[]>([]);
   const [status, setStatus] = useState("Idle");
   const [headroom, setHeadroom] = useState<number | null>(null);
+  const [captureNotice, setCaptureNotice] = useState<string | null>(null);
+  const captureSpeed = useRef(new Map<string, number>()); // module id -> times real time, measured once
   const [perf, setPerf] = useState<{ fps: number; underruns: number | null }>({
     fps: 0,
     underruns: 0,
@@ -68,6 +75,38 @@ export function App() {
   // modules before slots, so a board that uses a stored module finds it compiled
   useEffect(() => rig?.setModules(sources), [rig, sources]);
   useEffect(() => rig?.setSlots(slots), [rig, slots]);
+  // A capture costs far more than a pedal. Measure it before it plays and, if this machine cannot spare
+  // the time, hand the job back to the modelled amp (ADR-0009).
+  useEffect(() => {
+    const live = slots.find((s) => !s.bypass && catalog[s.module]?.sampleRate !== undefined);
+    if (!rig || !live) return;
+    let cancelled = false;
+    (async () => {
+      let speed = captureSpeed.current.get(live.module);
+      if (speed === undefined) {
+        speed = await benchmarkSlot(live.module, 60, 2);
+        captureSpeed.current.set(live.module, speed);
+      }
+      const need = window.__rigCaptureMinRt ?? CAPTURE_MIN_RT;
+      if (cancelled || speed >= need) return;
+      const modelled = slots.some((s) => AMP_MODULES.has(s.module));
+      edit((all) =>
+        all.map((s) =>
+          s.id === live.id
+            ? { ...s, bypass: true }
+            : AMP_MODULES.has(s.module)
+              ? { ...s, bypass: false }
+              : s,
+        ),
+      );
+      setCaptureNotice(
+        `${catalog[live.module]?.name ?? "The capture"} needs ${need.toFixed(1)}x real time and this machine manages ${speed.toFixed(1)}x, so it is off${modelled ? " and the modelled amp is back on" : ""}.`,
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rig, slots, catalog, edit]);
   useEffect(() => rig?.selectTap(tapAt), [rig, tapAt]);
   const inspected = slots.findIndex((s) => s.id === selectedId);
   useEffect(() => rig?.inspect(inspected), [rig, inspected]);
@@ -267,6 +306,14 @@ export function App() {
         </output>
       )}
 
+      {captureNotice && (
+        <output className="notice" data-testid="capture-notice">
+          {captureNotice}{" "}
+          <button type="button" onClick={() => setCaptureNotice(null)}>
+            Dismiss
+          </button>
+        </output>
+      )}
       {notice && (
         <output className="notice">
           {notice}{" "}
@@ -368,6 +415,8 @@ export function App() {
 
 declare global {
   interface Window {
+    /** Test hook: the speed a capture must reach, in times real time. */
+    __rigCaptureMinRt?: number;
     __rigStats?: () => { fps: number; underruns: number | null };
     __rigOffline?: (clip: number[], slots: import("@rig/shared").Slot[]) => Promise<number[]>;
     __rig?: {

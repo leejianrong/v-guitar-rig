@@ -4,7 +4,7 @@ Plug in your guitar, play through virtual pedals and amps in the browser, and wa
 
 ![Pedalboard with four pedals, jacks between them, and the waveform and spectrogram at the selected jack](docs/img/screenshot.png)
 
-> **Early stage.** Working today: a circuit-solved diode clipper, seven more pedals (wah included), a valve preamp and power amp with an effects loop, a speaker cab, twelve presets, a plucked-string virtual guitar with a tab editor, a LUFS meter, a daemon with CLI and MCP, and an offline renderer. Not built yet: tubes and transistors solved from netlists, tone matching from a track, the digital twin. See [docs/SLICES.md](docs/SLICES.md).
+> **Early stage.** Working today: a circuit-solved diode clipper, seven more pedals (wah included), a valve preamp and power amp with an effects loop, a speaker cab, thirteen presets, a plucked-string virtual guitar with a tab editor, a LUFS meter, a daemon with CLI and MCP, and an offline renderer. Not built yet: tubes and transistors solved from netlists, tone matching from a track, the digital twin. See [docs/SLICES.md](docs/SLICES.md).
 
 ```mermaid
 flowchart LR
