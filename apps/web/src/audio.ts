@@ -11,16 +11,18 @@ export const loadWasm = () => {
   return wasm;
 };
 
-/** How many times faster than real time the diode-clipper chain renders, on this machine's main thread. */
-export async function benchmarkHeadroom(): Promise<number> {
+/**
+ * How many times faster than real time one module renders on this machine's main thread. The audio
+ * thread has no clock, so a capture's cost (V7) can only be measured here, before it is switched in.
+ */
+export async function benchmarkSlot(moduleId: string, blocks = 500, passes = 3): Promise<number> {
   const chain = new Chain(await loadWasm());
-  chain.setSlots([{ id: "b", module: "diode-clipper@1", bypass: false, params: {} }]);
+  chain.setSlots([{ id: "b", module: moduleId, bypass: false, params: {} }]);
   const inp = new Float32Array(BLOCK);
   const out = new Float32Array(BLOCK);
-  const blocks = 500;
-  // best of three: another thread or tab stealing the CPU only ever makes a pass slower
+  // best of a few: another thread or tab stealing the CPU only ever makes a pass slower
   let fastest = Number.POSITIVE_INFINITY;
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     const t0 = performance.now();
     for (let b = 0; b < blocks; b++) {
       for (let i = 0; i < BLOCK; i++)
@@ -32,6 +34,9 @@ export async function benchmarkHeadroom(): Promise<number> {
   }
   return ((BLOCK / 48000) * 1000) / fastest;
 }
+
+/** How many times faster than real time the diode-clipper chain renders, on this machine's main thread. */
+export const benchmarkHeadroom = () => benchmarkSlot("diode-clipper@1");
 
 /** The signal going into and coming out of one pedal over the same stretch of time. */
 export interface Pair {

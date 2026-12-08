@@ -200,13 +200,13 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 
 ## V7: NAM amp preset
 
-**Delivers:** R4, R0 (realism)
+**Delivers:** R4, R0 (realism). Decisions in ADR-0009. Done, with a stand-in capture.
 
 **Build plan**
 
-1. Integrate the NAM WASM runtime as a Capture module kind.
-2. Package one licence-cleared capture; add it to a shipped preset.
-3. Runtime CPU budget check and fallback to the behavioral amp if over budget.
+1. Run NAM WaveNet inference in `rig-core` (a Rust port, not the C++ runtime) as a Capture module kind.
+2. Package one licence-cleared capture (the MIT stand-in from the NAM core's examples); add it to a shipped preset with an Amp switch. A real amp capture needs the owner's gear (VGR-50).
+3. CPU budget check before a capture is switched in, and fallback to the behavioral amp if over budget.
 
 **Demo:** Switch a preset between the behavioral amp and the NAM capture and hear and see the difference in spectrogram.
 

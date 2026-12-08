@@ -30,4 +30,6 @@ Buys: no new toolchain, a licence story that fits Q30, one engine for browser an
 
 ## Measured (VGR-40)
 
-The Rust WaveNet matches the reference C++ runtime within 1e-4 on `wavenet_a1_standard.nam` (a 16/8-channel, 20-layer model) after a silence prewarm of one receptive field, as the reference does on reset. The core uses a rational tanh (max error 2e-4) because libm tanh dominated the cost, and builds with WASM SIMD (`.cargo/config.toml`). In Node this model runs about 1.6x real time on one core; V7's CPU-budget fallback (VGR-43) exists because bigger captures will not.
+The Rust WaveNet matches the reference C++ runtime within 1e-4 on `wavenet_a1_standard.nam` (a 16/8-channel, 20-layer model) after a silence prewarm of one receptive field, as the reference does on reset. The core uses a rational tanh (max error 2e-4) because libm tanh dominated the cost, and builds with WASM SIMD (`.cargo/config.toml`). Convolutions use fixed-width accumulators so they stay in registers. In Node this model runs about 3.1x real time on one core, and about 5.9x on the main thread of headless Chromium.
+
+The AudioWorklet has no clock, so the CPU budget (VGR-43) is measured on the main thread before a capture is switched in: it must reach 2x real time, or the capture is bypassed, the modelled amp is switched back on and a notice says so. That checks the machine's speed, not the live load; a dropout counter at run time is a possible later addition.

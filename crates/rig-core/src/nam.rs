@@ -119,24 +119,52 @@ impl Conv {
 
     fn step(&mut self, x: &[f32], y: &mut [f32]) {
         let (inp, out, slots) = (self.inp, self.out, self.slots);
-        self.pos = (self.pos + 1) % slots;
+        self.pos += 1;
+        if self.pos == slots {
+            self.pos = 0;
+        }
         self.hist[self.pos * inp..(self.pos + 1) * inp].copy_from_slice(x);
         let mirror = (self.pos + slots) * inp;
         self.hist[mirror..mirror + inp].copy_from_slice(x);
         let y = &mut y[..out];
-        y.copy_from_slice(&self.bias);
-        for t in 0..self.k {
-            let lag = self.dil * (self.k - 1 - t);
-            let at = (self.pos + slots - lag) * inp;
-            let h = &self.hist[at..at + inp];
-            let wt = &self.w[t * inp * out..(t + 1) * inp * out];
-            for (i, hv) in h.iter().enumerate() {
-                let col = &wt[i * out..(i + 1) * out];
-                for (yo, wv) in y.iter_mut().zip(col) {
-                    *yo += wv * hv;
+        match out {
+            1 => self.taps::<1>(y),
+            2 => self.taps::<2>(y),
+            4 => self.taps::<4>(y),
+            8 => self.taps::<8>(y),
+            16 => self.taps::<16>(y),
+            32 => self.taps::<32>(y),
+            _ => {
+                y.copy_from_slice(&self.bias);
+                for t in 0..self.k {
+                    let at = (self.pos + slots - self.dil * (self.k - 1 - t)) * inp;
+                    let wt = &self.w[t * inp * out..(t + 1) * inp * out];
+                    for (col, hv) in wt.chunks_exact(out).zip(&self.hist[at..at + inp]) {
+                        for (yo, wv) in y.iter_mut().zip(col) {
+                            *yo += wv * hv;
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /// All taps for a fixed output width `N`, with the accumulators in registers throughout.
+    #[inline(always)]
+    fn taps<const N: usize>(&self, y: &mut [f32]) {
+        let (inp, slots) = (self.inp, self.slots);
+        let mut acc = [0.0f32; N];
+        acc.copy_from_slice(&self.bias[..N]);
+        for t in 0..self.k {
+            let at = (self.pos + slots - self.dil * (self.k - 1 - t)) * inp;
+            let wt = &self.w[t * inp * N..(t + 1) * inp * N];
+            for (col, hv) in wt.as_chunks::<N>().0.iter().zip(&self.hist[at..at + inp]) {
+                for (a, w) in acc.iter_mut().zip(col) {
+                    *a += w * hv;
+                }
+            }
+        }
+        y[..N].copy_from_slice(&acc);
     }
 
     fn reset(&mut self) {
@@ -327,15 +355,18 @@ impl Wavenet {
             for l in &mut a.layers {
                 l.conv.step(&a.cur, &mut l.z);
                 l.mixin.step(&cond, &mut l.zm);
-                for c in 0..l.ch {
-                    let top = l.z[c] + l.zm[c];
-                    l.act_out[c] = if l.gated {
+                if l.gated {
+                    for c in 0..l.ch {
                         let gate = Act::Sigmoid.apply(l.z[l.ch + c] + l.zm[l.ch + c]);
-                        l.act.apply(top) * gate
-                    } else {
-                        l.act.apply(top)
-                    };
-                    a.head_acc[c] += l.act_out[c];
+                        l.act_out[c] = l.act.apply(l.z[c] + l.zm[c]) * gate;
+                    }
+                } else {
+                    for ((o, z), m) in l.act_out.iter_mut().zip(&l.z).zip(&l.zm) {
+                        *o = l.act.apply(z + m);
+                    }
+                }
+                for (h, o) in a.head_acc.iter_mut().zip(&l.act_out) {
+                    *h += o;
                 }
                 l.mix1x1.step(&l.act_out, &mut l.r);
                 for c in 0..l.ch {
