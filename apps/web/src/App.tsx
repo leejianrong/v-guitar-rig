@@ -1,7 +1,14 @@
 import type { Fault } from "@rig/dsp-host";
 import type { Riff } from "@rig/shared";
 import { useEffect, useRef, useState } from "react";
-import { benchmarkHeadroom, loadWasm, Rig, type Source } from "./audio";
+import {
+  benchmarkHeadroom,
+  type GuitarInput,
+  listInputs,
+  loadWasm,
+  Rig,
+  type Source,
+} from "./audio";
 import { useBoard } from "./board-state";
 import {
   matchesPreset,
@@ -31,6 +38,11 @@ export function App() {
   const [source, setSource] = useState<Source>("tone");
   const [draft, setDraft] = useState<Riff | undefined>(undefined); // the riff being edited, saved or not
   const [file, setFile] = useState<File | null>(null);
+  const [inputs, setInputs] = useState<{ id: string; label: string }[]>([]);
+  const [deviceId, setDeviceId] = useState(() => localStorage.getItem("rig.input.device") ?? "");
+  const [channel, setChannel] = useState<GuitarInput["channel"]>(
+    () => (localStorage.getItem("rig.input.channel") as GuitarInput["channel"]) ?? "sum",
+  );
   const [playing, setPlaying] = useState(false);
   const [repeat, setRepeat] = useState(true); // the riff loops
   const [level, setLevel] = useState(0.9);
@@ -105,11 +117,22 @@ export function App() {
       Array.from(await renderOffline(await loadWasm(), s, Float32Array.from(clip)));
   }, []);
 
+  // device names are hidden until the page has had microphone permission, so ask when Guitar is chosen
+  useEffect(() => {
+    if (source !== "guitar" || rig) return;
+    listInputs()
+      .then(setInputs)
+      .catch((e) => setStatus(`No audio input: ${e instanceof Error ? e.message : String(e)}`));
+  }, [source, rig]);
+
   async function start() {
     if (source === "file" && !file) return setStatus("Choose an audio file first");
     setStatus("Starting audio...");
     try {
-      const r = await Rig.start(source, slots, sources, level, volume, file ?? undefined);
+      const r = await Rig.start(source, slots, sources, level, volume, file ?? undefined, {
+        deviceId: deviceId || undefined,
+        channel,
+      });
       setRig(r);
       setPlaying(source === "riff");
       setStatus("Running");
@@ -149,6 +172,43 @@ export function App() {
             <option value="file">Audio file</option>
           </select>
         </label>
+        {source === "guitar" && (
+          <>
+            <label>
+              Input device
+              <select
+                value={deviceId}
+                disabled={!!rig}
+                onChange={(e) => {
+                  setDeviceId(e.target.value);
+                  localStorage.setItem("rig.input.device", e.target.value);
+                }}
+              >
+                <option value="">System default</option>
+                {inputs.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Channel
+              <select
+                value={channel}
+                disabled={!!rig}
+                onChange={(e) => {
+                  setChannel(e.target.value as GuitarInput["channel"]);
+                  localStorage.setItem("rig.input.channel", e.target.value);
+                }}
+              >
+                <option value="sum">Both (mono mix)</option>
+                <option value="left">Input 1 (left)</option>
+                <option value="right">Input 2 (right)</option>
+              </select>
+            </label>
+          </>
+        )}
         {source === "file" && (
           <label>
             File

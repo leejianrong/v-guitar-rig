@@ -45,6 +45,22 @@ export interface ProbeResult {
   ms: number | null;
 }
 
+/** Which audio input the Guitar source reads, and which of its channels. */
+export type GuitarInput = { deviceId?: string; channel: "left" | "right" | "sum" };
+
+/**
+ * The audio inputs of this machine. Browsers hide device names until the page has had microphone
+ * permission, so this asks once and lets go of the stream straight away.
+ */
+export async function listInputs(): Promise<{ id: string; label: string }[]> {
+  const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+  for (const t of probe.getTracks()) t.stop();
+  const all = await navigator.mediaDevices.enumerateDevices();
+  return all
+    .filter((d) => d.kind === "audioinput" && d.deviceId !== "communications")
+    .map((d) => ({ id: d.deviceId, label: d.label || "Audio input" }));
+}
+
 /** The live audio graph: source -> level -> worklet (the board) -> limiter -> volume -> speakers. */
 export class Rig {
   readonly sampleRate: number;
@@ -99,6 +115,7 @@ export class Rig {
     level: number,
     volume: number,
     file?: File,
+    input: GuitarInput = { channel: "sum" },
   ): Promise<Rig> {
     const ctx = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     await ctx.audioWorklet.addModule(workletUrl);
@@ -123,13 +140,25 @@ export class Rig {
       // raw instrument signal: no echo cancellation, noise suppression or auto gain
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
+          deviceId: input.deviceId ? { exact: input.deviceId } : undefined,
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false,
-          channelCount: 1,
+          // an interface has several inputs; take both so one can be picked, a mic stays mono
+          channelCount: { ideal: 2 },
         },
       });
-      src = ctx.createMediaStreamSource(stream);
+      const mic = ctx.createMediaStreamSource(stream);
+      const two = (stream.getAudioTracks()[0]?.getSettings().channelCount ?? 1) > 1;
+      if (input.channel === "sum" || !two) {
+        src = mic;
+      } else {
+        // one jack of the interface only: the Hi-Z guitar input is left or right, never both
+        const split = ctx.createChannelSplitter(2);
+        mic.connect(split);
+        src = ctx.createGain();
+        split.connect(src, input.channel === "left" ? 0 : 1);
+      }
     } else if (source === "file") {
       const player = ctx.createBufferSource();
       player.buffer = await ctx.decodeAudioData(await (file as File).arrayBuffer());
