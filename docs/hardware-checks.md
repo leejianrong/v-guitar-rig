@@ -4,7 +4,7 @@ CI has no sound card, so these are run by hand on a real interface and recorded 
 
 ## V1: latency and stability
 
-1. `make wasm`, then `pnpm --filter @rig/web dev` and open http://127.0.0.1:5173 in Chrome on Windows.
+1. `make dev` and open http://127.0.0.1:5173 in Chrome on Windows.
 2. Connect the interface output to an input with a cable (turn monitoring and volume down first).
 3. Choose "Guitar input", press Start audio, then "Measure loopback latency". Repeat 5 times.
 4. Switch to the test tone, enable the clipper, and let it play 10 minutes; note any dropouts. The footer's "Frame rate" line shows the browser's own underrun count (Chrome only).

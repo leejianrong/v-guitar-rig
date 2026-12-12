@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks
+.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -14,6 +14,9 @@ demo: wasm ## Build everything and serve the UI + daemon locally (no Docker, pic
 	@port=7878; while ss -ltn | grep -q ":$$port "; do port=$$((port+1)); done; \
 	echo "Open http://127.0.0.1:$$port  (Ctrl-C to stop)"; \
 	node packages/daemon/dist/rig.mjs serve --rig-dir rig --web-dir apps/web/dist --port $$port
+
+dev: wasm ## Build the WASM core, then run the Vite dev server at http://127.0.0.1:5173
+	pnpm --filter @rig/web dev
 
 check: lint typecheck test-unit ## Fast gate: lint + types + no-infra tests (what pre-push runs)
 
