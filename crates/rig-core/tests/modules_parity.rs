@@ -60,19 +60,27 @@ fn every_case_matches_the_typescript_module() {
     let input = f32s("input.f32");
     for case in cases["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        let params: HashMap<String, f64> = case["params"]
-            .as_object()
-            .unwrap()
-            .iter()
-            .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
-            .collect();
-        let mut chain = Chain::new(cases["sampleRate"].as_f64().unwrap(), all_modules());
-        chain.set_slots(&[Slot {
-            id: "m".into(),
-            module: case["module"].as_str().unwrap().into(),
+        let slot = |id: String, module: &Value, params: &Value| Slot {
+            id,
+            module: module.as_str().unwrap().into(),
             bypass: false,
-            params,
-        }]);
+            params: params
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
+                .collect::<HashMap<_, _>>(),
+        };
+        let slots: Vec<Slot> = match case["chain"].as_array() {
+            Some(c) => c
+                .iter()
+                .enumerate()
+                .map(|(i, s)| slot(format!("m{i}"), &s["module"], &s["params"]))
+                .collect(),
+            None => vec![slot("m0".into(), &case["module"], &case["params"])],
+        };
+        let mut chain = Chain::new(cases["sampleRate"].as_f64().unwrap(), all_modules());
+        chain.set_slots(&slots);
         let mut out = vec![0.0f32; blocks * BLOCK];
         for b in 0..blocks {
             let r = b * BLOCK..(b + 1) * BLOCK;
