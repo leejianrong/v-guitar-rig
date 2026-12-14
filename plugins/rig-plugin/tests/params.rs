@@ -63,3 +63,26 @@ fn values_survive_the_normalized_round_trip_a_host_save_goes_through() {
     assert_eq!(p.gain.value(), 0.0, "every trim starts neutral");
     assert_eq!(p.preset.value(), 0);
 }
+
+/// CLAP (nih-plug) and VST3 build their parameters from one table; this is what keeps the two from drifting.
+#[test]
+fn the_clap_parameters_match_the_shared_table() {
+    use rig_plugin::table::{PARAMS, PRESET_COUNT};
+    let p = RigParams::default();
+    assert_eq!(rig_plugin::engine::presets().len(), PRESET_COUNT);
+    assert_eq!(ids(&p), PARAMS.map(|d| d.id));
+    let floats = [
+        &p.input, &p.output, &p.gain, &p.bass, &p.mid, &p.treble, &p.master,
+    ];
+    for (param, d) in floats.into_iter().zip(&PARAMS[1..]) {
+        assert_eq!(param.preview_plain(0.0) as f64, d.min, "{} min", d.id);
+        assert_eq!(param.preview_plain(1.0) as f64, d.max, "{} max", d.id);
+        assert_eq!(
+            param.default_plain_value() as f64,
+            d.default,
+            "{} default",
+            d.id
+        );
+    }
+    assert_eq!(p.preset.preview_plain(1.0) as f64, PARAMS[0].max);
+}
