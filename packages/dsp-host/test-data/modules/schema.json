@@ -328,5 +328,25 @@
       "unit": "x",
       "taper": "linear"
     }
+  ],
+  "nam-test@1": [
+    {
+      "id": "input",
+      "label": "Input",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "taper": "linear"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "taper": "linear"
+    }
   ]
 }

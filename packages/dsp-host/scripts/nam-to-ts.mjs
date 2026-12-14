@@ -1,9 +1,10 @@
 // Turn a .nam file into a TypeScript module the worklet can import (no file access there).
-// node packages/dsp-host/scripts/nam-to-ts.mjs <model.nam> <out.ts> <ExportName>
+// node packages/dsp-host/scripts/nam-to-ts.mjs <model.nam> <out.ts> <ExportName> [<rust-dir> <file-stem>]
+// With the last two arguments it also writes <stem>.header (i32 LE) and <stem>.weights (f32 LE) for rig-core.
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseNam } from "../src/nam.ts";
 
-const [, , src, out, name] = process.argv;
+const [, , src, out, name, rustDir, stem] = process.argv;
 if (!src || !out || !name)
   throw new Error("usage: nam-to-ts.mjs <model.nam> <out.ts> <ExportName>");
 const m = parseNam(readFileSync(src, "utf8"));
@@ -24,4 +25,14 @@ export const ${name}: NamPacked = {
 };
 `,
 );
+if (rustDir && stem) {
+  writeFileSync(
+    `${rustDir}/${stem}.header`,
+    Buffer.from(m.header.buffer, m.header.byteOffset, m.header.byteLength),
+  );
+  writeFileSync(
+    `${rustDir}/${stem}.weights`,
+    Buffer.from(m.weights.buffer, m.weights.byteOffset, m.weights.byteLength),
+  );
+}
 console.log(`${out}: ${m.weights.length} weights, ${b64.length} base64 chars`);

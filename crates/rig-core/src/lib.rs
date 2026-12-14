@@ -4,6 +4,7 @@
 pub mod amp;
 pub mod biquad;
 pub mod cab;
+pub mod capture;
 pub mod chain;
 pub mod convolver;
 pub mod ffi;
