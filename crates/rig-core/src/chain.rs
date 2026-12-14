@@ -14,13 +14,53 @@ pub const SMOOTH_MS: f64 = 10.0;
 /// Output fades out over this long, the chain changes, then fades back in.
 pub const FADE_MS: f64 = 10.0;
 
+/// How a knob's position maps to its value in a UI or host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Taper {
+    Linear,
+    Log,
+}
+
 /// One knob. Values are clamped to `min..=max`; a missing or non-finite value becomes `default`.
+/// The fields mirror the TypeScript `ParamSpec`, so a host can show the same controls.
 #[derive(Clone, Debug)]
 pub struct ParamSpec {
     pub id: String,
+    pub label: String,
     pub min: f64,
     pub max: f64,
     pub default: f64,
+    pub unit: String,
+    pub taper: Taper,
+}
+
+impl ParamSpec {
+    pub fn new(id: &str, min: f64, max: f64, default: f64) -> Self {
+        Self {
+            id: id.to_string(),
+            label: id.to_string(),
+            min,
+            max,
+            default,
+            unit: String::new(),
+            taper: Taper::Linear,
+        }
+    }
+
+    pub fn label(mut self, label: &str) -> Self {
+        self.label = label.to_string();
+        self
+    }
+
+    pub fn unit(mut self, unit: &str) -> Self {
+        self.unit = unit.to_string();
+        self
+    }
+
+    pub fn log(mut self) -> Self {
+        self.taper = Taper::Log;
+        self
+    }
 }
 
 /// Per-instance audio processor. `params` holds the current smoothed values in the order of the
@@ -298,12 +338,7 @@ mod tests {
     }
 
     fn registry() -> Vec<ModuleDef> {
-        let g = vec![ParamSpec {
-            id: "g".into(),
-            min: 0.0,
-            max: 4.0,
-            default: 1.0,
-        }];
+        let g = vec![ParamSpec::new("g", 0.0, 4.0, 1.0)];
         vec![
             ModuleDef::new("gain@1", g, |_| Ok(Box::new(Gain))),
             ModuleDef::new("nan@1", vec![], |_| Ok(Box::new(Nan))),

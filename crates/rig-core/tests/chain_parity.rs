@@ -40,12 +40,7 @@ impl Processor for Lp {
 }
 
 fn spec(id: &str, min: f64, max: f64, default: f64) -> Vec<ParamSpec> {
-    vec![ParamSpec {
-        id: id.into(),
-        min,
-        max,
-        default,
-    }]
+    vec![ParamSpec::new(id, min, max, default)]
 }
 
 fn registry() -> Vec<ModuleDef> {

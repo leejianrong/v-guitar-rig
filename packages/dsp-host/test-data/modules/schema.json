@@ -1,0 +1,100 @@
+{
+  "delay@1": [
+    {
+      "id": "time",
+      "label": "Time",
+      "min": 20,
+      "max": 1000,
+      "default": 380,
+      "unit": "ms",
+      "taper": "log"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "min": 0,
+      "max": 0.95,
+      "default": 0.4,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "chorus@1": [
+    {
+      "id": "rate",
+      "label": "Rate",
+      "min": 0.1,
+      "max": 8,
+      "default": 0.8,
+      "unit": "Hz",
+      "taper": "log"
+    },
+    {
+      "id": "depth",
+      "label": "Depth",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "reverb@1": [
+    {
+      "id": "size",
+      "label": "Size",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "noise-gate@1": [
+    {
+      "id": "threshold",
+      "label": "Threshold",
+      "min": -80,
+      "max": -20,
+      "default": -55,
+      "unit": "dB",
+      "taper": "linear"
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "min": 10,
+      "max": 500,
+      "default": 80,
+      "unit": "ms",
+      "taper": "log"
+    }
+  ]
+}
