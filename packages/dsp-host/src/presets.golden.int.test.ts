@@ -24,7 +24,7 @@ const peak = (a: Float32Array) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0
 const render = (slots: (typeof STARTER_PRESETS)[number]["slots"], id: string) =>
   renderBoard(wasm, { schema: 1, id, name: id, rev: 0, slots }, input);
 const f32 = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
-const snapshot = () => STARTER_PRESETS.map((p) => ({ id: p.id, slots: p.slots }));
+const snapshot = () => STARTER_PRESETS.map((p) => ({ id: p.id, name: p.name, slots: p.slots }));
 
 describe("preset golden files (shared with the Rust Chain)", () => {
   if (process.env.UPDATE_GOLDEN) {

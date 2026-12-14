@@ -65,11 +65,11 @@ impl ParamSpec {
 
 /// Per-instance audio processor. `params` holds the current smoothed values in the order of the
 /// module's `ParamSpec`s.
-pub trait Processor {
+pub trait Processor: Send {
     fn process(&mut self, input: &[f32], output: &mut [f32], params: &[f64]);
 }
 
-type Factory = Box<dyn Fn(f64) -> Result<Box<dyn Processor>, String>>;
+type Factory = Box<dyn Fn(f64) -> Result<Box<dyn Processor>, String> + Send>;
 
 /// A module type: id, parameter schema and a constructor taking the sample rate.
 pub struct ModuleDef {
@@ -82,7 +82,7 @@ impl ModuleDef {
     pub fn new(
         id: &str,
         params: Vec<ParamSpec>,
-        create: impl Fn(f64) -> Result<Box<dyn Processor>, String> + 'static,
+        create: impl Fn(f64) -> Result<Box<dyn Processor>, String> + Send + 'static,
     ) -> Self {
         Self {
             id: id.to_string(),
@@ -176,6 +176,21 @@ impl Chain {
         } else {
             self.pending = Some(copy);
         }
+    }
+
+    /// Move one knob of a live slot to `value` (clamped to its range) and glide there, without
+    /// allocating, so a host can call it from the audio thread. It lasts until the next `set_slots`.
+    /// Returns false when the slot or the knob does not exist.
+    pub fn set_param(&mut self, slot_id: &str, param_id: &str, value: f64) -> bool {
+        let Some(i) = self.inst.get_mut(slot_id) else {
+            return false;
+        };
+        let params = &self.registry[i.def].params;
+        let Some(k) = params.iter().position(|p| p.id == param_id) else {
+            return false;
+        };
+        i.target[k] = params[k].max.min(params[k].min.max(value));
+        true
     }
 
     fn spec(def: &ModuleDef, slot: &Slot) -> Vec<f64> {
@@ -366,6 +381,12 @@ mod tests {
     }
 
     #[test]
+    fn a_chain_can_move_between_threads() {
+        fn send<T: Send>() {}
+        send::<Chain>(); // a plugin builds a chain off the audio thread and hands it over
+    }
+
+    #[test]
     fn an_empty_board_passes_audio_through() {
         let mut c = Chain::new(48_000.0, registry());
         c.set_slots(&[]);
@@ -402,6 +423,23 @@ mod tests {
             out.windows(2).all(|w| w[1] >= w[0] - 1e-6),
             "monotonic, no overshoot"
         );
+    }
+
+    #[test]
+    fn set_param_glides_to_the_new_value_and_clamps_it() {
+        let mut c = Chain::new(48_000.0, registry());
+        c.set_slots(&[slot("a", "gain@1", false, Some(1.0))]);
+        run(&mut c, 2, 1.0);
+        assert!(c.set_param("a", "g", 3.0));
+        let out = run(&mut c, 40, 1.0);
+        assert!(out[0] > 1.0 && out[0] < 1.5, "glides: {}", out[0]);
+        assert!((out[out.len() - 1] - 3.0).abs() < 0.01);
+        assert!(c.set_param("a", "g", 99.0));
+        assert!(
+            (run(&mut c, 60, 1.0)[7000] - 4.0).abs() < 0.01,
+            "clamped to the range"
+        );
+        assert!(!c.set_param("nope", "g", 1.0) && !c.set_param("a", "nope", 1.0));
     }
 
     #[test]

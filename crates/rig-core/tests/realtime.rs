@@ -73,7 +73,10 @@ fn steady_state_processing_allocates_nothing() {
         chain.process(&input, &mut out);
     }
     COUNT.with(|c| c.set(0));
-    for _ in 0..200 {
+    for b in 0..200 {
+        // knob moves through `set_param` are allowed on the audio thread
+        chain.set_param("s5", "mix", 0.2 + (b % 7) as f64 * 0.1);
+        chain.set_param("s4", "gain", 2.0 + (b % 5) as f64);
         chain.process(&input, &mut out);
     }
     let allocations = COUNT.with(|c| c.get());
