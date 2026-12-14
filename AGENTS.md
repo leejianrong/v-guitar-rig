@@ -18,6 +18,7 @@ Trust the code over the docs where they disagree, and fix the docs in the same P
 ## Constraints that aren't visible in one file
 
 - `Chain` (`packages/dsp-host/src/chain.ts`) is the one board engine; the worklet and `renderBoard` both run it. Never fork the processing path (parity is tested). A new pedal is a `ModuleDef` in `starter.ts`/`modules.ts` (param specs, `create`), plus an enamel colour in `apps/web/src/ui/finish.ts`.
+- The Rust port of the engine (`rig-core`: `chain`, `modules`, `amp`, `cab`, `capture`, ...) must render what the TypeScript `Chain` renders (ADR-0010). Golden files in `packages/dsp-host/test-data/{chain,modules,presets}` are checked by both sides: a change to a TS module, param or preset fails `make check` or `make test-integration` until the Rust side matches. After a deliberate change, regenerate with `UPDATE_GOLDEN=1 pnpm --filter @rig/dsp-host exec vitest run [--config vitest.int.config.ts] src/<name>.golden[.int].test.ts`, then `pnpm exec biome check --write` the data and commit both sides in one PR.
 - Every UI change is driven in a real browser with Playwright (`apps/web/e2e`) before it is called done: drag, wheel, click, and a screenshot look.
 - UI work follows the `frontend-design` skill; keep the visual language (enamel pedals, jacks, amber signal). `@fontsource` imports have no `.css` suffix (package exports map).
 

@@ -19,6 +19,7 @@ export const PORTED = [
   "amp@1",
   "wah@1",
   "cab@1",
+  "nam-test@1",
 ];
 
 /** A test module so the Rust biquad is checked in all five kinds. */
