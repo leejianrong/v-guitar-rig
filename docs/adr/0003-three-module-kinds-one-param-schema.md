@@ -20,11 +20,11 @@ All kinds expose the same param schema, bypass and metadata (name, description, 
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Faust as the authoring language | Weaker LLM fluency; GPL compiler toolchain; adds a fourth language |
-| Behavioral only | Fails the build-from-real-parts goal and the realism of shipped amps |
-| Circuit only | Too slow to author and too heavy for quick vibe-coded tone changes |
+| Option                          | Why not                                                              |
+| ------------------------------- | -------------------------------------------------------------------- |
+| Faust as the authoring language | Weaker LLM fluency; GPL compiler toolchain; adds a fourth language   |
+| Behavioral only                 | Fails the build-from-real-parts goal and the realism of shipped amps |
+| Circuit only                    | Too slow to author and too heavy for quick vibe-coded tone changes   |
 
 ## Consequences
 

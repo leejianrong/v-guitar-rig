@@ -43,10 +43,12 @@ Live audio always runs in your browser; Docker cannot reach a Windows sound card
 3. **Amp and loop.** Put the **Valve Preamp** and **Power Amp** on the board and they draw as one head. Pedals between them sit in the effects loop; the shelf puts delay, reverb and chorus there for you. The **Wah** goes in front, with a treadle you drag.
 4. **Test a tone on a riff.** The virtual guitar plays a riff you pick; edit it in the tab editor under the board while it plays (`h` `p` `s` `b` `m` for hammer-on, pull-off, slide, bend, palm mute). The **Level** strip reads LUFS (BS.1770) and peak; the shipped presets are levelled to about -16 LUFS on the shipped riffs.
 5. **Render offline** through the same DSP core:
+
    ```bash
    pnpm --filter @rig/daemon build
    node packages/daemon/dist/rig.mjs render --board default --riff pentatonic-lick --out out.wav
    ```
+
    It prints the LUFS. The browser worklet and this renderer agree to within 1e-5.
 6. **Let your LLM do it.** Point an MCP client at `node packages/daemon/dist/rig.mjs mcp` (stdio; set `RIG_URL` and `RIG_TOKEN`, or `--rig-dir`). Tools list, add and check modules, get and set boards, presets and riffs, and render. Riffs also come in with `rig riff new lick.txt --id lick --bpm 100` (ASCII tab), and a new pedal with `rig module new my-pedal.js` (format at the top of `packages/dsp-host/src/compile.ts`; it runs in a sandbox, see ADR-0004).
 

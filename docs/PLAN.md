@@ -22,6 +22,7 @@ A web app (plus local daemon) where you plug a guitar into your audio interface 
 ## Scope
 
 **In M1.**
+
 - Live guitar input (or DI file fallback) through a board of modules to the output, round-trip latency measured and reported.
 - Library browser for pedals, amps, cabs and boards; board editor with knobs, bypass, reorder.
 - Module kinds: behavioral TypeScript, one circuit-solved pedal, NAM capture for shipped amp presets (ADR-0003).
@@ -33,6 +34,7 @@ A web app (plus local daemon) where you plug a guitar into your audio interface 
 - A shipped starter library with original names, no brand names or logos.
 
 **Out.**
+
 - Track upload, stem separation, tone matching (deferred, but offline render and descriptors are built now because they are its foundation).
 - Digital twin / hand tracking (deferred; expect plausible hands rather than exact fretting).
 - Circuit builder UI, LLM-authored netlists, BOM export, manufacturing (later milestones; pedals before tube amps, which add high-voltage and certification duties).
@@ -41,52 +43,52 @@ A web app (plus local daemon) where you plug a guitar into your audio interface 
 
 ## Requirements
 
-| ID | Requirement | Status |
-|----|-------------|--------|
-| R0 | Play a real guitar through a virtual rig and see the signal pass through each effect | Core goal |
-| R1 | See and edit pedals, amps and pedalboards in a web UI | Must-have |
-| R2 | Show waveforms, spectrograms and live per-effect visuals at 60 fps without audio dropouts | Must-have |
-| R3 | Create new pedals and amps through MCP/CLI prompts, safely | Must-have |
-| R4 | From a tone prompt, find an existing chain and tune it before writing new code | Must-have |
-| R5 | Model a pedal from real parts (diodes, transistors) in real time from a netlist | Must-have (one example in M1) |
-| R6 | Offline render matches live audio, giving the agent numeric feedback | Must-have |
-| R7 | Run locally with docker compose; rig files are portable, versioned, and registry-ready | Must-have |
-| R8 | Later: tone match from a track, digital twin, BOM and manufacturing | Out of M1 |
+| ID  | Requirement                                                                               | Status                        |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------- |
+| R0  | Play a real guitar through a virtual rig and see the signal pass through each effect      | Core goal                     |
+| R1  | See and edit pedals, amps and pedalboards in a web UI                                     | Must-have                     |
+| R2  | Show waveforms, spectrograms and live per-effect visuals at 60 fps without audio dropouts | Must-have                     |
+| R3  | Create new pedals and amps through MCP/CLI prompts, safely                                | Must-have                     |
+| R4  | From a tone prompt, find an existing chain and tune it before writing new code            | Must-have                     |
+| R5  | Model a pedal from real parts (diodes, transistors) in real time from a netlist           | Must-have (one example in M1) |
+| R6  | Offline render matches live audio, giving the agent numeric feedback                      | Must-have                     |
+| R7  | Run locally with docker compose; rig files are portable, versioned, and registry-ready    | Must-have                     |
+| R8  | Later: tone match from a track, digital twin, BOM and manufacturing                       | Out of M1                     |
 
 ## Shape
 
-| Part | Mechanism | ADR |
-|------|-----------|-----|
-| S1 | Rust DSP core compiled to WASM (solver, convolver, oversampler) hosted in an AudioWorklet and in Node | ADR-0001 |
-| S2 | Daemon: single write path HTTP → validate → rev check → persist file → broadcast over server-sent events; MCP and CLI call it | ADR-0002 |
-| S3 | Module registry with three kinds sharing one param schema | ADR-0003 |
-| S4 | Safety gate and sandbox: worklet scope, sandbox process (Node permission model + bare vm realm), stability tests, auto-bypass, master limiter | ADR-0004 |
-| S5 | Analysis taps (ring buffer) and host-drawn visuals on the main thread / OffscreenCanvas | ADR-0005 |
-| S6 | Offline renderer plus descriptor extraction; preset search by tags | ADR-0006 |
-| S7 | Netlist compiler → MNA/Newton solver in the Rust core | ADR-0007 |
-| S8 | Rig directory of plain files in a user git repo, schema-versioned | ADR-0002 |
+| Part | Mechanism                                                                                                                                     | ADR      |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| S1   | Rust DSP core compiled to WASM (solver, convolver, oversampler) hosted in an AudioWorklet and in Node                                         | ADR-0001 |
+| S2   | Daemon: single write path HTTP → validate → rev check → persist file → broadcast over server-sent events; MCP and CLI call it                 | ADR-0002 |
+| S3   | Module registry with three kinds sharing one param schema                                                                                     | ADR-0003 |
+| S4   | Safety gate and sandbox: worklet scope, sandbox process (Node permission model + bare vm realm), stability tests, auto-bypass, master limiter | ADR-0004 |
+| S5   | Analysis taps (ring buffer) and host-drawn visuals on the main thread / OffscreenCanvas                                                       | ADR-0005 |
+| S6   | Offline renderer plus descriptor extraction; preset search by tags                                                                            | ADR-0006 |
+| S7   | Netlist compiler → MNA/Newton solver in the Rust core                                                                                         | ADR-0007 |
+| S8   | Rig directory of plain files in a user git repo, schema-versioned                                                                             | ADR-0002 |
 
 ## Affordances
 
 **UI.**
 
-| Affordance | Place | Wires to |
-|------------|-------|----------|
-| Library grid (pedals, amps, cabs, boards) | Library | S3 |
-| Board editor: drag order, knobs, bypass | Board | S2 |
-| Signal view: waveform and spectrogram per tap | Board | S5 |
-| Per-effect panel: before/after spectrum, transfer curve, response, envelope | Pedal detail | S5 |
-| Input picker, latency readout, CPU headroom meter | Header | S1 |
-| Fault banner for auto-bypassed module | Board | S4 |
+| Affordance                                                                  | Place        | Wires to |
+| --------------------------------------------------------------------------- | ------------ | -------- |
+| Library grid (pedals, amps, cabs, boards)                                   | Library      | S3       |
+| Board editor: drag order, knobs, bypass                                     | Board        | S2       |
+| Signal view: waveform and spectrogram per tap                               | Board        | S5       |
+| Per-effect panel: before/after spectrum, transfer curve, response, envelope | Pedal detail | S5       |
+| Input picker, latency readout, CPU headroom meter                           | Header       | S1       |
+| Fault banner for auto-bypassed module                                       | Board        | S4       |
 
 **Non-UI.**
 
-| Affordance | Kind | Wires to |
-|------------|------|----------|
-| `rig serve`, `rig render`, `rig module new/check`, `rig board get/set`, `rig preset search` | CLI (`--json`, exit codes 0/2/3/4) | S2 |
-| MCP tools mirroring the CLI plus `render` with descriptors | MCP server (stdio) | S2, S6 |
-| Rig directory watcher | Daemon handler | S8 |
-| Module gate (compile, schema, stability, CPU) | Daemon job | S4 |
+| Affordance                                                                                  | Kind                               | Wires to |
+| ------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| `rig serve`, `rig render`, `rig module new/check`, `rig board get/set`, `rig preset search` | CLI (`--json`, exit codes 0/2/3/4) | S2       |
+| MCP tools mirroring the CLI plus `render` with descriptors                                  | MCP server (stdio)                 | S2, S6   |
+| Rig directory watcher                                                                       | Daemon handler                     | S8       |
+| Module gate (compile, schema, stability, CPU)                                               | Daemon job                         | S4       |
 
 ## Implementation decisions
 
@@ -104,13 +106,13 @@ Test at three seams, highest first: end-to-end in a real Chromium against a loop
 
 ## Assumed defaults
 
-| ID | Assumed | Cost if wrong |
-|----|---------|---------------|
-| Q3 | Round trip <= 40 ms is acceptable on the user's interface | Days: prioritise the native ASIO host (ADR-0001 keeps it open) |
-| Q13 | Single human user plus one agent | Low until the hosted milestone |
-| Q17 | Mono in, stereo out at 48 kHz, 128-frame blocks | Low: constants in one place, but the parity tests encode them |
-| Q28 | React, Vite, Canvas2D/WebGL | Low: UI-only |
-| Q29 | 2x-4x oversampling and IR cabs | Medium: aliasing artefacts would force a better helper |
+| ID  | Assumed                                                   | Cost if wrong                                                  |
+| --- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| Q3  | Round trip <= 40 ms is acceptable on the user's interface | Days: prioritise the native ASIO host (ADR-0001 keeps it open) |
+| Q13 | Single human user plus one agent                          | Low until the hosted milestone                                 |
+| Q17 | Mono in, stereo out at 48 kHz, 128-frame blocks           | Low: constants in one place, but the parity tests encode them  |
+| Q28 | React, Vite, Canvas2D/WebGL                               | Low: UI-only                                                   |
+| Q29 | 2x-4x oversampling and IR cabs                            | Medium: aliasing artefacts would force a better helper         |
 
 ## Open risks
 
