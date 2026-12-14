@@ -26,7 +26,7 @@ make install   # JS deps and the pinned Rust toolchain
 make demo      # builds everything, serves the UI and daemon, prints the URL
 ```
 
-Use Chrome or another Chromium browser.
+Use Chrome or another Chromium browser. To run a prebuilt tarball with only Node installed (`make dist` builds it), see [docs/install.md](docs/install.md).
 
 To run the daemon in Docker instead (it serves the same UI, keeps your rig files in `./rig`, and publishes on `127.0.0.1:7878` only):
 
@@ -56,6 +56,7 @@ CPU headroom is about 13x per 128-frame block on the author's machine. Hardware 
 
 ## Documentation
 
+- [docs/install.md](docs/install.md): run the downloaded tarball (Node only), guitar and MIDI setup, latency tips
 - [docs/PLAN.md](docs/PLAN.md): what is being built and why
 - [docs/SLICES.md](docs/SLICES.md): build order and acceptance tests
 - [docs/adr/](docs/adr/): architecture decisions
