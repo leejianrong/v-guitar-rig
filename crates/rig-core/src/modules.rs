@@ -2,14 +2,23 @@
 //! (ADR-0010). Each keeps the TypeScript arithmetic order so golden output matches; the schema (ids,
 //! ranges, defaults, labels, units, tapers) is compared against the TypeScript registry in a test.
 
-use crate::chain::{ModuleDef, ParamSpec, Processor};
+use crate::chain::{ModuleDef, ParamSpec, Processor, BLOCK};
+use crate::solver::Circuit;
 use std::f64::consts::PI;
 
 const TWO_PI: f64 = 2.0 * PI;
 
 /// All ported modules, ready to hand to `Chain::new`.
 pub fn registry() -> Vec<ModuleDef> {
-    vec![delay(), chorus(), reverb(), noise_gate()]
+    vec![
+        diode_clipper(),
+        overdrive(),
+        fuzz(),
+        delay(),
+        chorus(),
+        reverb(),
+        noise_gate(),
+    ]
 }
 
 /// Linear interpolation into a ring buffer `delay` frames behind the write head.
@@ -214,6 +223,121 @@ fn noise_gate() -> ModuleDef {
                 sr,
                 env: 0.0,
                 g: 1.0,
+            }))
+        },
+    )
+}
+
+/// The one-pole low-pass coefficient for a cutoff in Hz.
+fn lp(hz: f64, sr: f64) -> f64 {
+    1.0 - (-TWO_PI * hz / sr).exp()
+}
+
+struct Overdrive {
+    sr: f64,
+    y: f64,
+}
+
+impl Processor for Overdrive {
+    fn process(&mut self, input: &[f32], output: &mut [f32], p: &[f64]) {
+        let (drive, tone, level) = (p[0], p[1], p[2]);
+        let a = lp(tone, self.sr);
+        for (o, x) in output.iter_mut().zip(input) {
+            self.y += a * ((*x as f64 * drive).tanh() - self.y);
+            *o = (self.y * level) as f32;
+        }
+    }
+}
+
+fn overdrive() -> ModuleDef {
+    ModuleDef::new(
+        "overdrive@1",
+        vec![
+            ParamSpec::new("drive", 1.0, 40.0, 6.0)
+                .label("Drive")
+                .unit("x")
+                .log(),
+            ParamSpec::new("tone", 800.0, 8000.0, 3000.0)
+                .label("Tone")
+                .unit("Hz")
+                .log(),
+            ParamSpec::new("level", 0.0, 1.5, 0.7)
+                .label("Level")
+                .unit("x"),
+        ],
+        |sr| Ok(Box::new(Overdrive { sr, y: 0.0 })),
+    )
+}
+
+struct Fuzz;
+
+impl Processor for Fuzz {
+    fn process(&mut self, input: &[f32], output: &mut [f32], p: &[f64]) {
+        let (fuzz, level) = (p[0], p[1]);
+        for (o, x) in output.iter_mut().zip(input) {
+            let x = *x as f64 * fuzz;
+            let y = if x > 0.0 {
+                x.tanh()
+            } else {
+                (-0.55f64).max((x * 1.6).tanh() * 0.8)
+            };
+            *o = (y * level) as f32;
+        }
+    }
+}
+
+fn fuzz() -> ModuleDef {
+    ModuleDef::new(
+        "fuzz@1",
+        vec![
+            ParamSpec::new("fuzz", 1.0, 100.0, 30.0)
+                .label("Fuzz")
+                .unit("x")
+                .log(),
+            ParamSpec::new("level", 0.0, 1.0, 0.4)
+                .label("Level")
+                .unit("x"),
+        ],
+        |_| Ok(Box::new(Fuzz)),
+    )
+}
+
+/// The diode clipper netlist, shared with the TypeScript side (a test there checks they are identical).
+const DIODE_CLIPPER: &str = include_str!("../netlists/diode-clipper.cir");
+
+struct DiodeClipper {
+    circuit: Circuit,
+    tmp: [f32; BLOCK],
+}
+
+impl Processor for DiodeClipper {
+    fn process(&mut self, input: &[f32], output: &mut [f32], p: &[f64]) {
+        let g = 10f64.powf(p[0] / 20.0);
+        for (t, x) in self.tmp.iter_mut().zip(input) {
+            *t = (*x as f64 * g) as f32;
+        }
+        self.circuit.process(&self.tmp, output);
+        for o in output.iter_mut() {
+            *o = (*o as f64 * p[1]) as f32;
+        }
+    }
+}
+
+fn diode_clipper() -> ModuleDef {
+    ModuleDef::new(
+        "diode-clipper@1",
+        vec![
+            ParamSpec::new("drive", -12.0, 24.0, 0.0)
+                .label("Drive")
+                .unit("dB"),
+            ParamSpec::new("level", 0.0, 2.0, 1.0)
+                .label("Level")
+                .unit("x"),
+        ],
+        |sr| {
+            Ok(Box::new(DiodeClipper {
+                circuit: Circuit::new(DIODE_CLIPPER, sr, 4)?,
+                tmp: [0.0; BLOCK],
             }))
         },
     )
