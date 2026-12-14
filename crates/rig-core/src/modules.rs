@@ -2,6 +2,7 @@
 //! (ADR-0010). Each keeps the TypeScript arithmetic order so golden output matches; the schema (ids,
 //! ranges, defaults, labels, units, tapers) is compared against the TypeScript registry in a test.
 
+use crate::amp::{amp_module, poweramp_module, preamp_module};
 use crate::chain::{ModuleDef, ParamSpec, Processor, BLOCK};
 use crate::solver::Circuit;
 use std::f64::consts::PI;
@@ -11,6 +12,7 @@ const TWO_PI: f64 = 2.0 * PI;
 /// All ported modules, ready to hand to `Chain::new`.
 pub fn registry() -> Vec<ModuleDef> {
     vec![
+        wah(),
         diode_clipper(),
         overdrive(),
         fuzz(),
@@ -18,6 +20,9 @@ pub fn registry() -> Vec<ModuleDef> {
         chorus(),
         reverb(),
         noise_gate(),
+        preamp_module(),
+        poweramp_module(),
+        amp_module(),
     ]
 }
 
@@ -338,6 +343,70 @@ fn diode_clipper() -> ModuleDef {
             Ok(Box::new(DiodeClipper {
                 circuit: Circuit::new(DIODE_CLIPPER, sr, 4)?,
                 tmp: [0.0; BLOCK],
+            }))
+        },
+    )
+}
+
+const HEEL_HZ: f64 = 350.0;
+const TOE_HZ: f64 = 2200.0;
+/// A narrow band-pass is quiet; this keeps a guitar near its own level.
+const MAKEUP: f64 = 2.2;
+
+/// The filter's centre for a treadle position from 0 (heel) to 1 (toe), in Hz.
+pub fn wah_hz(pos: f64) -> f64 {
+    HEEL_HZ * (TOE_HZ / HEEL_HZ).powf(pos)
+}
+
+/// A state-variable filter that stays stable while its centre moves every sample.
+struct Wah {
+    sr: f64,
+    ic1: f64,
+    ic2: f64,
+    phase: f64,
+}
+
+impl Processor for Wah {
+    fn process(&mut self, input: &[f32], output: &mut [f32], p: &[f64]) {
+        let (treadle, resonance, auto) = (p[0], p[1], p[2]);
+        let k = 1.0 / resonance;
+        for (o, x) in output.iter_mut().zip(input) {
+            let mut pos = treadle;
+            if auto > 0.0 {
+                self.phase = (self.phase + auto / self.sr) % 1.0;
+                pos = (treadle + 0.5 * (2.0 * PI * self.phase).sin()).clamp(0.0, 1.0);
+            }
+            let g = (PI * wah_hz(pos) / self.sr).tan();
+            let a1 = 1.0 / (1.0 + g * (g + k));
+            let a2 = g * a1;
+            let v3 = *x as f64 - self.ic2;
+            let v1 = a1 * self.ic1 + a2 * v3;
+            let v2 = self.ic2 + a2 * self.ic1 + g * a2 * v3;
+            self.ic1 = 2.0 * v1 - self.ic1;
+            self.ic2 = 2.0 * v2 - self.ic2;
+            *o = (k * v1 * MAKEUP) as f32; // k * band-pass has unit gain at the centre
+        }
+    }
+}
+
+fn wah() -> ModuleDef {
+    ModuleDef::new(
+        "wah@1",
+        vec![
+            ParamSpec::new("pedal", 0.0, 1.0, 0.5).label("Treadle"),
+            ParamSpec::new("resonance", 1.0, 12.0, 5.0)
+                .label("Resonance")
+                .log(),
+            ParamSpec::new("auto", 0.0, 6.0, 0.0)
+                .label("Auto")
+                .unit("Hz"),
+        ],
+        |sr| {
+            Ok(Box::new(Wah {
+                sr,
+                ic1: 0.0,
+                ic2: 0.0,
+                phase: 0.0,
             }))
         },
     )

@@ -182,6 +182,140 @@
         "level": 0.5
       },
       "core": true
+    },
+    {
+      "name": "preamp-default",
+      "module": "preamp@1",
+      "params": {}
+    },
+    {
+      "name": "preamp-hot",
+      "module": "preamp@1",
+      "params": {
+        "gain": 80,
+        "bass": 1,
+        "mid": 0,
+        "treble": 1
+      }
+    },
+    {
+      "name": "preamp-clean",
+      "module": "preamp@1",
+      "params": {
+        "gain": 1,
+        "bass": 0,
+        "mid": 1,
+        "treble": 0
+      }
+    },
+    {
+      "name": "poweramp-default",
+      "module": "poweramp@1",
+      "params": {}
+    },
+    {
+      "name": "poweramp-sag",
+      "module": "poweramp@1",
+      "params": {
+        "sag": 1,
+        "master": 1.5
+      }
+    },
+    {
+      "name": "amp-default",
+      "module": "amp@1",
+      "params": {}
+    },
+    {
+      "name": "amp-lead",
+      "module": "amp@1",
+      "params": {
+        "gain": 40,
+        "bass": 0.8,
+        "mid": 0.3,
+        "treble": 0.7,
+        "sag": 0.8,
+        "master": 1
+      }
+    },
+    {
+      "name": "wah-default",
+      "module": "wah@1",
+      "params": {}
+    },
+    {
+      "name": "wah-heel",
+      "module": "wah@1",
+      "params": {
+        "pedal": 0,
+        "resonance": 12
+      }
+    },
+    {
+      "name": "wah-auto",
+      "module": "wah@1",
+      "params": {
+        "pedal": 0.5,
+        "auto": 4
+      }
+    },
+    {
+      "name": "loop-delay-between-preamp-and-poweramp",
+      "module": "",
+      "params": {},
+      "chain": [
+        {
+          "module": "preamp@1",
+          "params": {
+            "gain": 20
+          }
+        },
+        {
+          "module": "delay@1",
+          "params": {
+            "time": 60,
+            "feedback": 0.5,
+            "mix": 0.5
+          }
+        },
+        {
+          "module": "poweramp@1",
+          "params": {
+            "sag": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "name": "loop-full-rig",
+      "module": "",
+      "params": {},
+      "chain": [
+        {
+          "module": "wah@1",
+          "params": {
+            "auto": 3
+          }
+        },
+        {
+          "module": "overdrive@1",
+          "params": {}
+        },
+        {
+          "module": "amp@1",
+          "params": {
+            "gain": 30
+          }
+        },
+        {
+          "module": "chorus@1",
+          "params": {}
+        },
+        {
+          "module": "reverb@1",
+          "params": {}
+        }
+      ]
     }
   ]
 }

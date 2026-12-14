@@ -1,6 +1,7 @@
 //! Host-agnostic DSP core (ADR-0001). No browser or OS calls in this crate:
 //! the same code runs in an AudioWorklet, in Node, and later in a native host.
 
+pub mod amp;
 pub mod biquad;
 pub mod chain;
 pub mod ffi;

@@ -14,6 +14,10 @@ export const PORTED = [
   "overdrive@1",
   "fuzz@1",
   "diode-clipper@1",
+  "preamp@1",
+  "poweramp@1",
+  "amp@1",
+  "wah@1",
 ];
 
 /** A test module so the Rust biquad is checked in all five kinds. */
@@ -54,6 +58,8 @@ export interface Cases {
     name: string;
     module: string;
     params: Record<string, number>;
+    /** Several slots in order, instead of `module` and `params` (they are then ignored). */
+    chain?: { module: string; params: Record<string, number> }[];
     /** Needs the WASM core, so it is rendered by the integration test. */
     core?: boolean;
   }[];
@@ -78,7 +84,10 @@ export function render(
   wasm: WebAssembly.Module,
 ): Float32Array {
   const chain = new Chain(wasm, sc.sampleRate, { ...MODULES, "bq@1": bq });
-  chain.setSlots([{ id: "m", module: c.module, bypass: false, params: c.params }]);
+  const slots = c.chain ?? [{ module: c.module, params: c.params }];
+  chain.setSlots(
+    slots.map((s, i) => ({ id: `m${i}`, module: s.module, bypass: false, params: s.params })),
+  );
   const x = input(sc.blocks);
   const out = new Float32Array(x.length);
   const o = new Float32Array(BLOCK);
