@@ -19,11 +19,17 @@ curl -sf -H "Authorization: Bearer $token" "$base/api/health" >/dev/null || { ec
 echo "ok: authenticated API"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/boards")" = 401 ] || { echo "FAIL: API open without token"; exit 1; }
 echo "ok: API rejects a missing token"
-# the WASM core is found next to the launcher: render a board with a circuit pedal through it
+dir="$(ls -d "$tmp"/rig-*/)"
+[ -s "$dir/INSTALL.md" ] || { echo "FAIL: no INSTALL.md in the tarball"; exit 1; }
+echo "ok: INSTALL.md shipped"
+# the commands docs/install.md tells a user to run, exactly as written (no RIG_WASM: the core sits next to rig.mjs)
+cd "$dir"
 cat >"$tmp/board.json" <<'J'
 {"schema":1,"id":"smoke","name":"Smoke","rev":0,"slots":[{"id":"s1","module":"diode-clipper@1","bypass":false,"params":{}}]}
 J
-RIG_WASM="$(ls -d "$tmp"/rig-*/)rig_core.wasm" node "$(ls -d "$tmp"/rig-*/)rig.mjs" render --board "$tmp/board.json" --input test --seconds 1 --out "$tmp/out.wav" >"$tmp/render.log" 2>&1 \
+node rig.mjs render --rig-dir "$tmp/data" --board "$tmp/board.json" --input test --seconds 1 --out "$tmp/out.wav" >"$tmp/render.log" 2>&1 \
   || { echo "FAIL: render"; cat "$tmp/render.log"; exit 1; }
 [ -s "$tmp/out.wav" ] || { echo "FAIL: no wav"; exit 1; }
-echo "ok: render through the WASM core"
+echo "ok: render through the WASM core, no environment set"
+node rig.mjs --help 2>&1 | grep -q "rig render" || { echo "FAIL: --help"; exit 1; }
+echo "ok: --help lists the commands"
