@@ -122,6 +122,66 @@
         "gain": 6,
         "q": 0.9
       }
+    },
+    {
+      "name": "overdrive-default",
+      "module": "overdrive@1",
+      "params": {}
+    },
+    {
+      "name": "overdrive-hot",
+      "module": "overdrive@1",
+      "params": {
+        "drive": 40,
+        "tone": 8000,
+        "level": 1.5
+      }
+    },
+    {
+      "name": "overdrive-dark",
+      "module": "overdrive@1",
+      "params": {
+        "drive": 1,
+        "tone": 800,
+        "level": 0.2
+      }
+    },
+    {
+      "name": "fuzz-default",
+      "module": "fuzz@1",
+      "params": {}
+    },
+    {
+      "name": "fuzz-max",
+      "module": "fuzz@1",
+      "params": {
+        "fuzz": 100,
+        "level": 1
+      }
+    },
+    {
+      "name": "diode-clipper-default",
+      "module": "diode-clipper@1",
+      "params": {},
+      "core": true
+    },
+    {
+      "name": "diode-clipper-hot",
+      "module": "diode-clipper@1",
+      "params": {
+        "drive": 24,
+        "level": 2
+      },
+      "core": true
+    },
+    {
+      "name": "diode-clipper-quiet",
+      "module": "diode-clipper@1",
+      "params": {
+        "drive": -12,
+        "level": 0.5
+      },
+      "core": true
     }
   ]
 }

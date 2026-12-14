@@ -96,5 +96,74 @@
       "unit": "ms",
       "taper": "log"
     }
+  ],
+  "overdrive@1": [
+    {
+      "id": "drive",
+      "label": "Drive",
+      "min": 1,
+      "max": 40,
+      "default": 6,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "tone",
+      "label": "Tone",
+      "min": 800,
+      "max": 8000,
+      "default": 3000,
+      "unit": "Hz",
+      "taper": "log"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 1.5,
+      "default": 0.7,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "fuzz@1": [
+    {
+      "id": "fuzz",
+      "label": "Fuzz",
+      "min": 1,
+      "max": 100,
+      "default": 30,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "diode-clipper@1": [
+    {
+      "id": "drive",
+      "label": "Drive",
+      "min": -12,
+      "max": 24,
+      "default": 0,
+      "unit": "dB",
+      "taper": "linear"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "unit": "x",
+      "taper": "linear"
+    }
   ]
 }
