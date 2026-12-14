@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev dist dist-smoke
+.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev dist dist-smoke plugin test-plugin
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -23,6 +23,7 @@ check: lint typecheck test-unit ## Fast gate: lint + types + no-infra tests (wha
 lint: ## Biome, rustfmt, clippy
 	pnpm lint
 	cargo fmt --all -- --check
+	cargo fmt --manifest-path plugins/rig-plugin/Cargo.toml -- --check
 	cargo clippy --workspace --all-targets -- -D warnings
 
 typecheck: ## TypeScript type-check
@@ -56,3 +57,13 @@ dist: ## Build the release tarball in dist/ (needs Rust, pnpm, git)
 
 dist-smoke: dist ## Extract the tarball, start it, and check the UI and API
 	scripts/dist-smoke.sh
+
+plugin: ## Build the CLAP plugin to dist/rig-plugin.clap (Linux; ADR-0010)
+	cargo build --release --manifest-path plugins/rig-plugin/Cargo.toml
+	mkdir -p dist
+	cp plugins/rig-plugin/target/release/librig_plugin.so dist/rig-plugin.clap
+	nm -D dist/rig-plugin.clap | grep -q ' D clap_entry'
+
+test-plugin: ## Plugin clippy and tests: engine vs the TypeScript goldens, params, licences (builds nih-plug, about a minute cold)
+	cargo clippy --release --manifest-path plugins/rig-plugin/Cargo.toml --all-targets -- -D warnings
+	cargo test --release --manifest-path plugins/rig-plugin/Cargo.toml

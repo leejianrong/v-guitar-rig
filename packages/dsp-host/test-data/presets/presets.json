@@ -1,6 +1,7 @@
 [
   {
     "id": "glass-clean",
+    "name": "Glass Clean",
     "slots": [
       {
         "id": "preamp",
@@ -42,6 +43,7 @@
   },
   {
     "id": "blue-crunch",
+    "name": "Blue Crunch",
     "slots": [
       {
         "id": "overdrive",
@@ -84,6 +86,7 @@
   },
   {
     "id": "gilmour-lead",
+    "name": "Cosmic Lead",
     "slots": [
       {
         "id": "overdrive",
@@ -147,6 +150,7 @@
   },
   {
     "id": "echo-drift",
+    "name": "Echo Drift",
     "slots": [
       {
         "id": "preamp",
@@ -207,6 +211,7 @@
   },
   {
     "id": "stack-rock",
+    "name": "Stack Rock",
     "slots": [
       {
         "id": "overdrive",
@@ -251,6 +256,7 @@
   },
   {
     "id": "iron-wall",
+    "name": "Iron Wall",
     "slots": [
       {
         "id": "noise-gate",
@@ -304,6 +310,7 @@
   },
   {
     "id": "fuzz-bloom",
+    "name": "Fuzz Bloom",
     "slots": [
       {
         "id": "fuzz",
@@ -345,6 +352,7 @@
   },
   {
     "id": "wet-surf",
+    "name": "Wet Surf",
     "slots": [
       {
         "id": "preamp",
@@ -386,6 +394,7 @@
   },
   {
     "id": "velvet-jazz",
+    "name": "Velvet Jazz",
     "slots": [
       {
         "id": "preamp",
@@ -420,6 +429,7 @@
   },
   {
     "id": "haze-wall",
+    "name": "Haze Wall",
     "slots": [
       {
         "id": "fuzz",
@@ -479,6 +489,7 @@
   },
   {
     "id": "slap-twang",
+    "name": "Slap Twang",
     "slots": [
       {
         "id": "preamp",
@@ -522,6 +533,7 @@
   },
   {
     "id": "jangle-rise",
+    "name": "Jangle Rise",
     "slots": [
       {
         "id": "overdrive",
@@ -584,6 +596,7 @@
   },
   {
     "id": "captured-amp",
+    "name": "Captured Amp",
     "slots": [
       {
         "id": "nam-test",

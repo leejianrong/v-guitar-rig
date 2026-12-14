@@ -1,0 +1,24 @@
+# The native plugin (ADR-0010, epic V11): the rig's board engine as a CLAP effect. Not part of the root
+# workspace, so `make check` does not build the plugin toolkit; use `make plugin` and `make test-plugin`.
+[workspace]
+
+[package]
+name = "rig-plugin"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+# nih-plug is ISC. Default features are off: its VST3 export pulls in a GPL-flagged binding (ADR-0010).
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011", default-features = false }
+rig-core = { path = "../../crates/rig-core" }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
