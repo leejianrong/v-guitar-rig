@@ -316,6 +316,41 @@
           "params": {}
         }
       ]
+    },
+    {
+      "name": "cab-default",
+      "module": "cab@1",
+      "params": {}
+    },
+    {
+      "name": "cab-bright-quiet",
+      "module": "cab@1",
+      "params": {
+        "cab": 3,
+        "level": 0.5
+      }
+    },
+    {
+      "name": "cab-switch-midstream",
+      "module": "cab@1",
+      "params": {
+        "cab": 0,
+        "level": 1.2
+      },
+      "events": [
+        {
+          "block": 60,
+          "params": {
+            "cab": 2
+          }
+        },
+        {
+          "block": 130,
+          "params": {
+            "cab": 3
+          }
+        }
+      ]
     }
   ]
 }

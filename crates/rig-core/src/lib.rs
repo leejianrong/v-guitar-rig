@@ -3,8 +3,11 @@
 
 pub mod amp;
 pub mod biquad;
+pub mod cab;
 pub mod chain;
+pub mod convolver;
 pub mod ffi;
+pub mod fft;
 pub mod modules;
 pub mod nam;
 pub mod netlist;

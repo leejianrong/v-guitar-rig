@@ -81,8 +81,27 @@ fn every_case_matches_the_typescript_module() {
         };
         let mut chain = Chain::new(cases["sampleRate"].as_f64().unwrap(), all_modules());
         chain.set_slots(&slots);
+        let events: Vec<(usize, HashMap<String, f64>)> = case["events"]
+            .as_array()
+            .map(|e| {
+                e.iter()
+                    .map(|e| {
+                        let params = e["params"].as_object().unwrap();
+                        let params = params.iter().map(|(k, v)| (k.clone(), v.as_f64().unwrap()));
+                        (e["block"].as_u64().unwrap() as usize, params.collect())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut slots = slots;
         let mut out = vec![0.0f32; blocks * BLOCK];
         for b in 0..blocks {
+            for (at, params) in &events {
+                if *at == b {
+                    slots[0].params.extend(params.clone());
+                    chain.set_slots(&slots);
+                }
+            }
             let r = b * BLOCK..(b + 1) * BLOCK;
             chain.process(&input[r.clone()], &mut out[r]);
         }
@@ -123,5 +142,20 @@ fn the_schema_equals_the_typescript_registry() {
             };
             assert_eq!(w["taper"], taper, "{ctx}: taper");
         }
+    }
+}
+
+#[test]
+fn the_cab_impulse_responses_match_the_typescript_ones() {
+    for i in 0..4 {
+        let want = f32s(&format!("cab-ir-{i}.f32"));
+        let got = rig_core::cab::cab_ir(i, 48_000.0);
+        assert_eq!(got.len(), want.len(), "voicing {i}: length");
+        let worst = got
+            .iter()
+            .zip(&want)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f32::max);
+        assert!(worst < 1e-5, "voicing {i}: worst difference {worst}");
     }
 }

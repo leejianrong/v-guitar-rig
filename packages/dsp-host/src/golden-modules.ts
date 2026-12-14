@@ -18,6 +18,7 @@ export const PORTED = [
   "poweramp@1",
   "amp@1",
   "wah@1",
+  "cab@1",
 ];
 
 /** A test module so the Rust biquad is checked in all five kinds. */
@@ -59,6 +60,8 @@ export interface Cases {
     module: string;
     params: Record<string, number>;
     /** Several slots in order, instead of `module` and `params` (they are then ignored). */
+    /** Knob changes applied to the first slot just before `block` (smoothed in, like a hand on the knob). */
+    events?: { block: number; params: Record<string, number> }[];
     chain?: { module: string; params: Record<string, number> }[];
     /** Needs the WASM core, so it is rendered by the integration test. */
     core?: boolean;
@@ -92,6 +95,14 @@ export function render(
   const out = new Float32Array(x.length);
   const o = new Float32Array(BLOCK);
   for (let b = 0; b < sc.blocks; b++) {
+    for (const e of c.events ?? []) {
+      if (e.block !== b) continue;
+      const first = slots[0];
+      if (first) first.params = { ...first.params, ...e.params };
+      chain.setSlots(
+        slots.map((s, i) => ({ id: `m${i}`, module: s.module, bypass: false, params: s.params })),
+      );
+    }
     chain.process(x.subarray(b * BLOCK, (b + 1) * BLOCK), o);
     out.set(o, b * BLOCK);
   }

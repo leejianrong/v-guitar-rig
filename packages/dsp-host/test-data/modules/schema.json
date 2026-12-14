@@ -308,5 +308,25 @@
       "unit": "Hz",
       "taper": "linear"
     }
+  ],
+  "cab@1": [
+    {
+      "id": "cab",
+      "label": "Cab",
+      "min": 0,
+      "max": 3,
+      "default": 1,
+      "unit": "voicing",
+      "taper": "linear"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "unit": "x",
+      "taper": "linear"
+    }
   ]
 }
