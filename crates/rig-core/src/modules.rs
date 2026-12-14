@@ -3,6 +3,7 @@
 //! ranges, defaults, labels, units, tapers) is compared against the TypeScript registry in a test.
 
 use crate::amp::{amp_module, poweramp_module, preamp_module};
+use crate::cab::cab_module;
 use crate::chain::{ModuleDef, ParamSpec, Processor, BLOCK};
 use crate::solver::Circuit;
 use std::f64::consts::PI;
@@ -23,6 +24,7 @@ pub fn registry() -> Vec<ModuleDef> {
         preamp_module(),
         poweramp_module(),
         amp_module(),
+        cab_module(),
     ]
 }
 

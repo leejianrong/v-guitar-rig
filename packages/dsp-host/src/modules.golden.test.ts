@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cabIr } from "./cab";
 import { type Cases, dir, f32, input, render, schema } from "./golden-modules";
 
 // Regenerate with UPDATE_GOLDEN=1 after a deliberate change (the circuit cases come from the .int test).
@@ -14,7 +15,17 @@ describe("module golden files (shared with the Rust ports)", () => {
     writeFileSync(join(dir, "input.f32"), f32(input(sc.blocks)));
     writeFileSync(join(dir, "schema.json"), `${JSON.stringify(schema(), null, 1)}\n`);
     for (const c of own) writeFileSync(join(dir, `${c.name}.f32`), f32(render(sc, c, wasm)));
+    for (let i = 0; i < 4; i++)
+      writeFileSync(join(dir, `cab-ir-${i}.f32`), f32(cabIr(i, sc.sampleRate)));
   }
+
+  it.each([0, 1, 2, 3])("cab voicing %i builds the golden impulse response", (i) => {
+    const buf = readFileSync(join(dir, `cab-ir-${i}.f32`));
+    const want = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
+    const got = cabIr(i, sc.sampleRate);
+    expect(got.length).toBe(want.length);
+    for (let k = 0; k < got.length; k++) expect(got[k]).toBeCloseTo(want[k] ?? 0, 7);
+  });
 
   it("has a golden file for every case", () => {
     for (const c of sc.cases) expect(existsSync(join(dir, `${c.name}.f32`))).toBe(true);
