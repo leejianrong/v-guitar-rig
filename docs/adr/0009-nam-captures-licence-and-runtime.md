@@ -8,14 +8,14 @@ V7 adds Neural Amp Modeler captures as a module kind (ADR-0003). Q30 allows only
 
 ## Findings (checked 2026-12-08)
 
-| Item | Licence | Note |
-|------|---------|------|
-| NeuralAmpModelerCore (C++ runtime) | MIT | Active; builds with plain g++ |
-| neural-amp-modeler (Python trainer) | MIT | Not shipped; only used to make captures |
-| Eigen (core dependency) | MPL-2.0 | File-level copyleft. Allowed by neither "MIT/Apache/BSD only" nor ruled out, but it would enter the shipped binary |
-| nlohmann/json, AudioDSPTools | MIT | |
-| `example_models/*.nam` in the core repo | MIT (repo licence) | Small test models with no metadata about the amp or training data |
-| A capture downloaded from a community site | Per upload | Many carry no licence; none is bundled on trust |
+| Item                                       | Licence            | Note                                                                                                               |
+| ------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| NeuralAmpModelerCore (C++ runtime)         | MIT                | Active; builds with plain g++                                                                                      |
+| neural-amp-modeler (Python trainer)        | MIT                | Not shipped; only used to make captures                                                                            |
+| Eigen (core dependency)                    | MPL-2.0            | File-level copyleft. Allowed by neither "MIT/Apache/BSD only" nor ruled out, but it would enter the shipped binary |
+| nlohmann/json, AudioDSPTools               | MIT                |                                                                                                                    |
+| `example_models/*.nam` in the core repo    | MIT (repo licence) | Small test models with no metadata about the amp or training data                                                  |
+| A capture downloaded from a community site | Per upload         | Many carry no licence; none is bundled on trust                                                                    |
 
 ## Decisions
 

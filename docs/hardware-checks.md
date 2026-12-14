@@ -12,9 +12,9 @@ CI has no sound card, so these are run by hand on a real interface and recorded 
 
 Target: round trip <= 40 ms, no dropouts in 10 minutes (docs/QUESTIONS.md Q3).
 
-| Date | Interface | Browser | Round trip (ms) | 10-min dropouts | Notes |
-|------|-----------|---------|-----------------|-----------------|-------|
-| _not yet measured_ | | | | | |
+| Date               | Interface | Browser | Round trip (ms) | 10-min dropouts | Notes |
+| ------------------ | --------- | ------- | --------------- | --------------- | ----- |
+| _not yet measured_ |           |         |                 |                 |       |
 
 ## Linux (PipeWire): latency and stability with a Focusrite
 
@@ -28,9 +28,9 @@ Setup of the author's machine (2026-12-09): Ubuntu, PipeWire 1.0.5 with WirePlum
 
 Target: round trip <= 40 ms, no dropouts in 10 minutes. If it misses at quantum 64, record the numbers and file a card for a native audio host (docs/PLAN.md, ADR-0010).
 
-| Date | Quantum | Browser | Round trip (ms, 5 runs) | 10-min dropouts | Notes |
-|------|---------|---------|-------------------------|-----------------|-------|
-| _not yet measured_ | | | | | |
+| Date               | Quantum | Browser | Round trip (ms, 5 runs) | 10-min dropouts | Notes |
+| ------------------ | ------- | ------- | ----------------------- | --------------- | ----- |
+| _not yet measured_ |         |         |                         |                 |       |
 
 ## V10: CLAP spike in a real host
 
@@ -40,6 +40,6 @@ Target: round trip <= 40 ms, no dropouts in 10 minutes. If it misses at quantum 
 2. Download `clap-validator` from https://github.com/free-audio/clap-validator/releases, run `clap-validator validate ~/.clap/rig-clipper-spike.clap`, and note any failed test.
 3. Load it as an effect in a CLAP host (Reaper, Bitwig, Carla). Play a guitar or a DI track through it and turn Drive up.
 
-| Date | Host | Validator | Audio passes and distorts | Notes |
-|------|------|-----------|---------------------------|-------|
-| _not yet run_ | | | | |
+| Date          | Host | Validator | Audio passes and distorts | Notes |
+| ------------- | ---- | --------- | ------------------------- | ----- |
+| _not yet run_ |      |           |                           |       |
