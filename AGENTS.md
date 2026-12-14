@@ -12,7 +12,7 @@ Trust the code over the docs where they disagree, and fix the docs in the same P
 - `make test-compose` boots the real docker stack (about a minute). `make up` runs it for manual use; rig files live in `./rig` (ignored).
 - CLI during development: `pnpm --filter @rig/daemon build` then `node packages/daemon/dist/rig.mjs <cmd>`. Exit codes: 0 ok, 1 error, 2 validation, 3 stale rev, 4 module failure.
 - `make demo` builds and serves everything locally on a free port (no Docker).
-- `make plugin` builds the CLAP plugin (`plugins/rig-plugin`, its own workspace so `make check` stays fast) to `dist/rig-plugin.clap`; `make test-plugin` runs its clippy and tests, which render the shipped presets through the plugin engine against the TypeScript goldens. Run it when you touch `rig-core` or the plugin.
+- `make plugin` builds the CLAP and VST3 plugins (`plugins/rig-plugin`, its own workspace so `make check` stays fast) to `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/`; the VST3 side is the optional `vst3` feature (MIT/Apache `vst3` crate, never nih-plug's GPL-flagged `vst3-sys`); `make test-plugin` runs its clippy and tests, which render the shipped presets through the plugin engine against the TypeScript goldens. Run it when you touch `rig-core` or the plugin.
 - `make dist` builds the release tarball in `dist/` (ADR-0010); `make dist-smoke` extracts it, starts it and checks the UI, the API and a WASM render. Not part of `make check`.
 - Dev server: `make dev` (builds the WASM core, then runs Vite), http://127.0.0.1:5173.
 

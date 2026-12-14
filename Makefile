@@ -58,12 +58,14 @@ dist: ## Build the release tarball in dist/ (needs Rust, pnpm, git)
 dist-smoke: dist ## Extract the tarball, start it, and check the UI and API
 	scripts/dist-smoke.sh
 
-plugin: ## Build the CLAP plugin to dist/rig-plugin.clap (Linux; ADR-0010)
-	cargo build --release --manifest-path plugins/rig-plugin/Cargo.toml
-	mkdir -p dist
+plugin: ## Build the CLAP and VST3 plugins to dist/ (Linux; ADR-0010)
+	cargo build --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml
+	mkdir -p dist/rig-plugin.vst3/Contents/x86_64-linux
 	cp plugins/rig-plugin/target/release/librig_plugin.so dist/rig-plugin.clap
+	cp plugins/rig-plugin/target/release/librig_plugin.so dist/rig-plugin.vst3/Contents/x86_64-linux/rig-plugin.so
 	nm -D dist/rig-plugin.clap | grep -q ' D clap_entry'
+	nm -D dist/rig-plugin.clap | grep -q ' T GetPluginFactory'
 
-test-plugin: ## Plugin clippy and tests: engine vs the TypeScript goldens, params, licences (builds nih-plug, about a minute cold)
-	cargo clippy --release --manifest-path plugins/rig-plugin/Cargo.toml --all-targets -- -D warnings
-	cargo test --release --manifest-path plugins/rig-plugin/Cargo.toml
+test-plugin: ## Plugin clippy and tests (CLAP and VST3): engine vs the TypeScript goldens, params, licences; about a minute cold
+	cargo clippy --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml --all-targets -- -D warnings
+	cargo test --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml

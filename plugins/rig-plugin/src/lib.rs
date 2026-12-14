@@ -3,6 +3,9 @@
 //! trims that start at zero so a preset sounds as shipped.
 
 pub mod engine;
+pub mod table;
+#[cfg(feature = "vst3")]
+pub mod vst3;
 
 use engine::{presets, ChainSet, Engine, Preset, Trims, LATENCY};
 use nih_plug::prelude::*;
@@ -29,51 +32,50 @@ pub struct RigParams {
     pub master: FloatParam,
 }
 
-fn trim(name: &'static str, range: f32) -> FloatParam {
-    FloatParam::new(
-        name,
-        0.0,
+fn float(i: usize) -> FloatParam {
+    let d = &table::PARAMS[i];
+    let p = FloatParam::new(
+        d.name,
+        d.default as f32,
         FloatRange::Linear {
-            min: -range,
-            max: range,
+            min: d.min as f32,
+            max: d.max as f32,
         },
-    )
-    .with_step_size(0.01)
+    );
+    if d.unit.is_empty() {
+        p.with_step_size(0.01)
+    } else {
+        p.with_unit(match d.unit {
+            "dB" => " dB",
+            other => other,
+        })
+    }
 }
 
 impl Default for RigParams {
     fn default() -> Self {
         let names: Arc<Vec<String>> = Arc::new(presets().into_iter().map(|p| p.name).collect());
-        let last = names.len() as i32 - 1;
         let shown = names.clone();
+        let d = &table::PARAMS[0];
         Self {
-            preset: IntParam::new("Preset", 0, IntRange::Linear { min: 0, max: last })
-                .with_value_to_string(Arc::new(move |v| {
-                    shown.get(v as usize).cloned().unwrap_or_default()
-                })),
-            input: FloatParam::new(
-                "Input",
-                0.0,
-                FloatRange::Linear {
-                    min: -12.0,
-                    max: 12.0,
+            preset: IntParam::new(
+                d.name,
+                d.default as i32,
+                IntRange::Linear {
+                    min: d.min as i32,
+                    max: d.max as i32,
                 },
             )
-            .with_unit(" dB"),
-            output: FloatParam::new(
-                "Output",
-                0.0,
-                FloatRange::Linear {
-                    min: -24.0,
-                    max: 12.0,
-                },
-            )
-            .with_unit(" dB"),
-            gain: trim("Gain trim", 1.0),
-            bass: trim("Bass trim", 0.5),
-            mid: trim("Mid trim", 0.5),
-            treble: trim("Treble trim", 0.5),
-            master: trim("Master trim", 12.0).with_unit(" dB"),
+            .with_value_to_string(Arc::new(move |v| {
+                shown.get(v as usize).cloned().unwrap_or_default()
+            })),
+            input: float(1),
+            output: float(2),
+            gain: float(3),
+            bass: float(4),
+            mid: float(5),
+            treble: float(6),
+            master: float(7),
         }
     }
 }

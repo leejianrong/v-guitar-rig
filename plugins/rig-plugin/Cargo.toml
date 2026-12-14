@@ -12,11 +12,16 @@ publish = false
 [lib]
 crate-type = ["cdylib", "lib"]
 
+# `vst3` adds a VST3 export from the same library (MIT or Apache-2.0 bindings; ADR-0010).
+[features]
+vst3 = ["dep:vst3"]
+
 [dependencies]
 # nih-plug is ISC. Default features are off: its VST3 export pulls in a GPL-flagged binding (ADR-0010).
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011", default-features = false }
 rig-core = { path = "../../crates/rig-core" }
 serde_json = "1"
+vst3 = { version = "0.3", optional = true }
 
 [profile.release]
 opt-level = 3
