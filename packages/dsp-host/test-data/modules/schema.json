@@ -1,0 +1,332 @@
+{
+  "delay@1": [
+    {
+      "id": "time",
+      "label": "Time",
+      "min": 20,
+      "max": 1000,
+      "default": 380,
+      "unit": "ms",
+      "taper": "log"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "min": 0,
+      "max": 0.95,
+      "default": 0.4,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "chorus@1": [
+    {
+      "id": "rate",
+      "label": "Rate",
+      "min": 0.1,
+      "max": 8,
+      "default": 0.8,
+      "unit": "Hz",
+      "taper": "log"
+    },
+    {
+      "id": "depth",
+      "label": "Depth",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "reverb@1": [
+    {
+      "id": "size",
+      "label": "Size",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "noise-gate@1": [
+    {
+      "id": "threshold",
+      "label": "Threshold",
+      "min": -80,
+      "max": -20,
+      "default": -55,
+      "unit": "dB",
+      "taper": "linear"
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "min": 10,
+      "max": 500,
+      "default": 80,
+      "unit": "ms",
+      "taper": "log"
+    }
+  ],
+  "overdrive@1": [
+    {
+      "id": "drive",
+      "label": "Drive",
+      "min": 1,
+      "max": 40,
+      "default": 6,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "tone",
+      "label": "Tone",
+      "min": 800,
+      "max": 8000,
+      "default": 3000,
+      "unit": "Hz",
+      "taper": "log"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 1.5,
+      "default": 0.7,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "fuzz@1": [
+    {
+      "id": "fuzz",
+      "label": "Fuzz",
+      "min": 1,
+      "max": 100,
+      "default": 30,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "diode-clipper@1": [
+    {
+      "id": "drive",
+      "label": "Drive",
+      "min": -12,
+      "max": 24,
+      "default": 0,
+      "unit": "dB",
+      "taper": "linear"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "preamp@1": [
+    {
+      "id": "gain",
+      "label": "Gain",
+      "min": 1,
+      "max": 80,
+      "default": 8,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "bass",
+      "label": "Bass",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mid",
+      "label": "Mid",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "treble",
+      "label": "Treble",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    }
+  ],
+  "poweramp@1": [
+    {
+      "id": "sag",
+      "label": "Sag",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "master",
+      "label": "Master",
+      "min": 0,
+      "max": 1.5,
+      "default": 0.7,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "amp@1": [
+    {
+      "id": "gain",
+      "label": "Gain",
+      "min": 1,
+      "max": 80,
+      "default": 8,
+      "unit": "x",
+      "taper": "log"
+    },
+    {
+      "id": "bass",
+      "label": "Bass",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "mid",
+      "label": "Mid",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "treble",
+      "label": "Treble",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "sag",
+      "label": "Sag",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "master",
+      "label": "Master",
+      "min": 0,
+      "max": 1.5,
+      "default": 0.7,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ],
+  "wah@1": [
+    {
+      "id": "pedal",
+      "label": "Treadle",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "unit": "",
+      "taper": "linear"
+    },
+    {
+      "id": "resonance",
+      "label": "Resonance",
+      "min": 1,
+      "max": 12,
+      "default": 5,
+      "unit": "",
+      "taper": "log"
+    },
+    {
+      "id": "auto",
+      "label": "Auto",
+      "min": 0,
+      "max": 6,
+      "default": 0,
+      "unit": "Hz",
+      "taper": "linear"
+    }
+  ],
+  "cab@1": [
+    {
+      "id": "cab",
+      "label": "Cab",
+      "min": 0,
+      "max": 3,
+      "default": 1,
+      "unit": "voicing",
+      "taper": "linear"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "unit": "x",
+      "taper": "linear"
+    }
+  ]
+}

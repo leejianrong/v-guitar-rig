@@ -12,6 +12,7 @@ Trust the code over the docs where they disagree, and fix the docs in the same P
 - `make test-compose` boots the real docker stack (about a minute). `make up` runs it for manual use; rig files live in `./rig` (ignored).
 - CLI during development: `pnpm --filter @rig/daemon build` then `node packages/daemon/dist/rig.mjs <cmd>`. Exit codes: 0 ok, 1 error, 2 validation, 3 stale rev, 4 module failure.
 - `make demo` builds and serves everything locally on a free port (no Docker).
+- `make dist` builds the release tarball in `dist/` (ADR-0010); `make dist-smoke` extracts it, starts it and checks the UI, the API and a WASM render. Not part of `make check`.
 - Dev server: `make dev` (builds the WASM core, then runs Vite), http://127.0.0.1:5173.
 
 ## Constraints that aren't visible in one file

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev
+.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev dist dist-smoke
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -50,3 +50,9 @@ wasm: ## Build the DSP core to WASM
 
 hooks: ## Install the pre-push hook for this clone
 	git config core.hooksPath .githooks
+
+dist: ## Build the release tarball in dist/ (needs Rust, pnpm, git)
+	scripts/dist.sh
+
+dist-smoke: dist ## Extract the tarball, start it, and check the UI and API
+	scripts/dist-smoke.sh

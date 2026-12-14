@@ -1,6 +1,6 @@
 # 0010: Distribution: standalone app first, then a native CLAP and VST3 plugin
 
-Status: proposed (2026-12-09). The spike below is measured, but nobody has yet loaded the plugin in a DAW; that step is in `docs/hardware-checks.md`.
+Status: accepted (2026-12-14). Standalone first; the plugin slice (option B) is approved too and is not gated on DAW demand (see the note below). Proposed 2026-12-09. The spike below is measured, but nobody has yet loaded the plugin in a DAW; that step is in `docs/hardware-checks.md`.
 
 ## Context
 
@@ -26,11 +26,19 @@ People outside this repo should be able to run the rig. Two shapes were on the t
 | C. Plugin that embeds a JS engine and the WASM core                       | All TS                           | Real-time hazards and speed, as above                                                                                                     | Not recommended                          |
 | D. WASM in a plugin shell                                                 | The WASM core only               | Same port as B, plus a WASM runtime in the audio thread                                                                                   | Not recommended: B is faster and simpler |
 
-## Decision (proposed)
+## Decision
 
 1. **Ship A first.** It carries the whole product, including prompt-to-tone and vibe-coded pedals, to people who can run a download. Latency stays a known limit.
 2. **Build B as a separate slice, once there is demand from DAW users.** Port the built-in modules to Rust behind the same param schema, test parity against the TS `Chain` on the shipped presets, and export CLAP and VST3 from one crate. The plugin gets built-ins, circuits and captures; vibe-coded modules stay a feature of the app. AU follows only with a Mac.
 3. **Keep the one-engine rule (AGENTS.md)** by making the Rust port the engine the TypeScript `Chain` is tested against, not a second path that drifts: the parity test is the gate.
+
+## Recommendation
+
+Start with A and keep B on the shelf until someone with a DAW asks for it. A needs no rewrite and ships everything, while B costs a Rust port of about 900 lines plus a second UI, and a plugin cannot run vibe-coded modules. The first package is a tarball that needs only Node (VGR-51); bundling Node and installers come after the tarball has real users.
+
+## Note, 2026-12-14: plugin slice approved
+
+The owner decided that DAW users matter and is happy to port the TypeScript DSP to Rust, so option B starts now, in parallel with the standalone tarball (VGR-51). This replaces point 2 of the decision above ("once there is demand"). Work is tracked in epic V11 on the board. The parity test against the TypeScript `Chain` on the shipped presets stays the gate (point 3), the VST3 export uses the permissively licensed `vst3` crate with no GPL dependency, and `clap-validator` runs in CI. Cards that need a real DAW stay flagged for the owner.
 
 ## Still to check (manual)
 
