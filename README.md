@@ -4,7 +4,7 @@ Plug in your guitar, play through virtual pedals and amps in the browser, and wa
 
 ![Pedalboard with four pedals, jacks between them, and the waveform and spectrogram at the selected jack](docs/img/screenshot.png)
 
-> **Early stage.** Working today: a circuit-solved diode clipper, seven more pedals (wah included), a valve preamp and power amp with an effects loop, a speaker cab, thirteen presets, a plucked-string virtual guitar with a tab editor, a LUFS meter, a daemon with CLI and MCP, and an offline renderer. Not built yet: tubes and transistors solved from netlists, tone matching from a track, the digital twin. See [docs/SLICES.md](docs/SLICES.md).
+> **Early stage.** Working today: a circuit-solved diode clipper, seven more pedals (wah included), a valve preamp and power amp with an effects loop, a speaker cab, thirteen presets, a plucked-string virtual guitar with a tab editor, a LUFS meter, a daemon with CLI and MCP, an offline renderer, a release tarball and a CLAP and VST3 plugin. Not built yet: tubes and transistors solved from netlists, tone matching from a track, the digital twin. See [docs/SLICES.md](docs/SLICES.md).
 
 ```mermaid
 flowchart LR
@@ -35,6 +35,16 @@ make up                       # open http://127.0.0.1:7878
 ```
 
 Live audio always runs in your browser; Docker cannot reach a Windows sound card.
+
+## Plugins
+
+The same engine builds as a CLAP and a VST3 effect for DAWs (Linux today; loading in a host is still to be checked, see [docs/hardware-checks.md](docs/hardware-checks.md)):
+
+```bash
+make plugin   # dist/rig-plugin.clap and dist/rig-plugin.vst3/
+```
+
+It has the thirteen presets, input and output level and five trims; the CLAP build also opens a window ([screenshot](docs/img/plugin-editor.png)). Building needs the X11, GL, ALSA and JACK development packages, and `make test-plugin` runs its tests. Why a native plugin: [ADR-0010](docs/adr/0010-distribution-standalone-first-then-native-plugin.md).
 
 ## Usage
 
