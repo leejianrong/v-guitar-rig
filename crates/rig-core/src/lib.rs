@@ -17,8 +17,5 @@ pub mod solver;
 
 pub use solver::Circuit;
 
-/// Block size in frames used by every host (docs/PLAN.md, Q17).
+/// Block size in frames used by every host (docs/PLAN.md, Q17). `chain::BLOCK` is this value.
 pub const BLOCK_FRAMES: usize = 128;
-
-/// Reference sample rate in Hz (docs/PLAN.md, Q17).
-pub const SAMPLE_RATE: f32 = 48_000.0;

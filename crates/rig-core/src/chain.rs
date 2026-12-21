@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 /// Frames per block. Every module sees exactly this many.
-pub const BLOCK: usize = 128;
+pub const BLOCK: usize = crate::BLOCK_FRAMES;
 /// Parameter smoothing time constant in ms: a 99% move takes about 4.6x this.
 pub const SMOOTH_MS: f64 = 10.0;
 /// Output fades out over this long, the chain changes, then fades back in.
