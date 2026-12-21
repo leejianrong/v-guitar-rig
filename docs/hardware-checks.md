@@ -32,14 +32,14 @@ Target: round trip <= 40 ms, no dropouts in 10 minutes. If it misses at quantum 
 | ------------------ | ------- | ------- | ----------------------- | --------------- | ----- |
 | _not yet measured_ |         |         |                         |                 |       |
 
-## V10: CLAP spike in a real host
+## V11: the plugin in a real host
 
-`spikes/clap` is a native CLAP effect built on `rig-core` (ADR-0010). It builds, but has not been loaded in a host.
+`make plugin` builds `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/` (ADR-0010). The tests drive both through a fake host; neither has been loaded in a real one.
 
-1. `cd spikes/clap && cargo build --release`, then copy `target/release/librig_clap_spike.so` to `rig-clipper-spike.clap` in `~/.clap/`.
-2. Download `clap-validator` from https://github.com/free-audio/clap-validator/releases, run `clap-validator validate ~/.clap/rig-clipper-spike.clap`, and note any failed test.
-3. Load it as an effect in a CLAP host (Reaper, Bitwig, Carla). Play a guitar or a DI track through it and turn Drive up.
+1. `make plugin`, then `mkdir -p ~/.clap ~/.vst3 && cp dist/rig-plugin.clap ~/.clap/ && cp -r dist/rig-plugin.vst3 ~/.vst3/`.
+2. Optional validators: `clap-validator validate ~/.clap/rig-plugin.clap` (https://github.com/free-audio/clap-validator/releases) and `pluginval` for the VST3.
+3. Load it as an effect in a free host (Carla: `sudo apt install carla`), once as CLAP and once as VST3. Play a guitar or a DI track through it, switch presets, move a trim, and note any crackle. The CLAP build also opens the egui window.
 
-| Date          | Host | Validator | Audio passes and distorts | Notes |
-| ------------- | ---- | --------- | ------------------------- | ----- |
-| _not yet run_ |      |           |                           |       |
+| Date          | Host | Format | Validator | Sounds right, presets switch | Notes |
+| ------------- | ---- | ------ | --------- | ---------------------------- | ----- |
+| _not yet run_ |      |        |           |                              |       |

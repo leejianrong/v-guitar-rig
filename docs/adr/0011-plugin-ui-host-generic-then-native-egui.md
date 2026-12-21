@@ -27,6 +27,6 @@ Not measured: a rendered window. The build stops at the `x11` crate's `pkg-confi
 3. **Do not build option C now.** Revisit it only if the plugin must show the pedalboard visuals; the bridge to the audio thread, not the drawing, is the expensive part.
 4. **Native Wayland hosts are a known gap of B** (baseview embeds through X11); say so in the plugin's notes.
 
-## Still to check (manual)
+## Result of the manual check
 
-Install the build prerequisites once (`sudo apt install pkg-config libx11-dev libx11-xcb-dev libxcb1-dev libgl-dev`, plus whatever the build names next), add the egui editor and the `standalone` feature to `spikes/clap`, run it under `xvfb-run` with `--backend dummy`, and screenshot the window. Record the result here.
+Done on 2026-12-21 (VGR-65). With `pkg-config` and the X11, GL, ALSA and JACK development packages installed, the egui editor builds in the `rig-plugin` crate (`--features editor`) and opens through nih-plug's standalone wrapper under Xvfb with the dummy backend. `make plugin-shot` clicks a preset, drags two knobs and checks the pixels; its screenshot is `docs/img/plugin-editor.png`. The editor shows the host parameters only; per-module knobs would need dynamic parameters. Loading it inside a real DAW is still open (VGR-64).
