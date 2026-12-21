@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev dist dist-smoke plugin test-plugin
+.PHONY: help install demo check lint typecheck test test-unit test-integration test-e2e test-compose up wasm hooks dev dist dist-smoke plugin test-plugin plugin-shot
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -59,7 +59,7 @@ dist-smoke: dist ## Extract the tarball, start it, and check the UI and API
 	scripts/dist-smoke.sh
 
 plugin: ## Build the CLAP and VST3 plugins to dist/ (Linux; ADR-0010)
-	cargo build --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml
+	cargo build --release --features vst3,editor --manifest-path plugins/rig-plugin/Cargo.toml
 	mkdir -p dist/rig-plugin.vst3/Contents/x86_64-linux
 	cp plugins/rig-plugin/target/release/librig_plugin.so dist/rig-plugin.clap
 	cp plugins/rig-plugin/target/release/librig_plugin.so dist/rig-plugin.vst3/Contents/x86_64-linux/rig-plugin.so
@@ -67,5 +67,8 @@ plugin: ## Build the CLAP and VST3 plugins to dist/ (Linux; ADR-0010)
 	nm -D dist/rig-plugin.clap | grep -q ' T GetPluginFactory'
 
 test-plugin: ## Plugin clippy and tests (CLAP and VST3): engine vs the TypeScript goldens, params, licences; about a minute cold
-	cargo clippy --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml --all-targets -- -D warnings
-	cargo test --release --features vst3 --manifest-path plugins/rig-plugin/Cargo.toml
+	cargo clippy --release --features vst3,editor,standalone --manifest-path plugins/rig-plugin/Cargo.toml --all-targets -- -D warnings
+	cargo test --release --features vst3,editor,standalone --manifest-path plugins/rig-plugin/Cargo.toml
+
+plugin-shot: ## Open the plugin editor under Xvfb, drive it with the mouse, check it and write docs/img/plugin-editor.png
+	scripts/plugin-shot.sh
