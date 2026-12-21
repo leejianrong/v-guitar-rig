@@ -14,7 +14,7 @@ A web app (plus local daemon) where you plug a guitar into your audio interface 
 
 ## Users and actors
 
-- **Primary: one guitarist** on one machine (the author, on Windows with the browser on Windows and Docker in WSL2).
+- **Primary: one guitarist** on one machine (the author: native Ubuntu with Chrome and a Focusrite interface since 2026-12; it started on Windows with Docker in WSL2).
 - **Second first-class actor: an LLM agent** reached through MCP or CLI, using the user's own LLM subscription.
 - When they conflict, the human at the UI wins; the agent's stale write is rejected with current state (ADR-0002).
 - Later: public visitors using the hosted playground and a shared registry.
