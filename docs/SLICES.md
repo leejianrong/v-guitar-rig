@@ -272,6 +272,42 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 - **End-to-end:** a fake stereo input plays only the chosen channel; a fake MIDI port plays notes through the board and unplugging stops them.
 - **Unit:** each key within 1 cent; eight notes stay under full scale; trim of +6 dB doubles the peak.
 
+## V10: Release tarball (ADR-0010, standalone first)
+
+**Delivers:** a download that runs the whole rig with only Node installed.
+
+**Build plan**
+
+1. `make dist` bundles the daemon (`rig.mjs`, `sandbox.mjs`), the web UI, `rig_core.wasm`, a launcher and `INSTALL.md` into `dist/rig-<version>-<os>-<arch>.tar.gz` with a checksum.
+2. `make dist-smoke` extracts it, starts it and exercises it.
+3. `docs/install.md`: start, files, guitar and MIDI setup, PipeWire latency tip, troubleshooting.
+
+**Demo:** extract the tarball on a machine with Node 24, run `./rig`, open the printed address and play.
+
+### Test plan
+
+- **Smoke (`make dist-smoke`, not in `make check`):** the UI is served, an authenticated API call works and an unauthenticated one gets 401, `INSTALL.md` is in the tarball, and the documented `render` and `--help` commands run from the extracted folder with no environment set.
+- Publishing the tarball from CI on a version tag is VGR-53 and needs a workflow edit.
+
+## V11: Native plugin (ADR-0010 option B, ADR-0011)
+
+**Delivers:** the rig as a CLAP and a VST3 effect, so DAW users can load it.
+
+**Build plan**
+
+1. `crates/rig-core` ports the `Chain` and every module, amp, cab and the NAM capture to Rust (the same engine for WASM and native, no browser or OS calls).
+2. `plugins/rig-plugin` (own workspace): one crate, a shared parameter table, thirteen presets, input and output level and five trims, a 128-frame latency, and a crossfade on preset change. CLAP through nih-plug (ISC); VST3 through the `vst3` crate (MIT or Apache-2.0), never nih-plug's GPL-flagged binding. An optional egui window (`--features editor`) for CLAP.
+3. `make plugin` builds `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/`; `make test-plugin` and `make plugin-shot` check them.
+
+**Demo:** load the plugin in a host, pick a preset and play a guitar track through it.
+
+### Test plan
+
+- **Parity:** golden files from the TypeScript `Chain` (`packages/dsp-host/test-data`) are checked by both sides at 1e-6 (modules) and 1e-5 (the 13 shipped presets); a change to a TypeScript module or preset fails until the Rust side matches.
+- **Real time:** `Chain::process` and the plugin's audio path allocate nothing (counting allocator).
+- **Host-style:** the plugin renders the golden after exactly its latency at any buffer size, channels are independent, a preset swap makes no click, automation and state round-trip through the VST3 COM interfaces, and no dependency is GPL-only.
+- **Manual:** loading in a real DAW and running the validators (`docs/hardware-checks.md`, VGR-63 and VGR-64).
+
 ## Later milestones (not sliced yet)
 
 - M2: circuit builder, more parts (BJT, JFET, op-amp, triode), schematic view, BOM export.
