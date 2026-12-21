@@ -4,6 +4,7 @@
  * barks and then rings clean; a faint high partial is the bell of the tine's tip; the pickup adds the
  * even harmonics a real one does. Shared by the worklet and Node (ADR-0001), like the guitar synth.
  */
+import { midiHz } from "./guitar";
 
 const TWO_PI = 2 * Math.PI;
 const VOICES = 8;
@@ -29,8 +30,6 @@ interface Voice {
   hz: number;
   strike: number; // started-at counter, for stealing the oldest
 }
-
-const midiHz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
 export class ElectricPiano {
   private readonly voices: Voice[] = Array.from({ length: VOICES }, () => ({
