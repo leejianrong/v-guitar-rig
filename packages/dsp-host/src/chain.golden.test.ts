@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Slot } from "@rig/shared";
 import { describe, expect, it } from "vitest";
 import { BLOCK, Chain } from "./chain";
+import { f32 } from "./golden-modules";
 import type { ModuleDef } from "./modules";
 
 // The scenarios and golden outputs are shared with crates/rig-core/tests/chain_parity.rs: the Rust Chain
@@ -77,8 +78,6 @@ function render(sc: Scenarios, events: { block: number; slots: Slot[] }[]): Floa
   }
   return out;
 }
-
-const f32 = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 
 describe("Chain golden files (shared with the Rust Chain)", () => {
   const sc = JSON.parse(readFileSync(join(dir, "scenarios.json"), "utf8")) as Scenarios;

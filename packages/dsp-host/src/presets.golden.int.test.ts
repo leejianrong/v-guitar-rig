@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { f32 } from "./golden-modules";
 import { renderRiff } from "./guitar";
 import { STARTER_PRESETS } from "./presets";
 import { renderBoard } from "./render";
@@ -23,7 +24,6 @@ const input = renderRiff(riff, 48000, 0).slice(0, BLOCKS * 128);
 const peak = (a: Float32Array) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 const render = (slots: (typeof STARTER_PRESETS)[number]["slots"], id: string) =>
   renderBoard(wasm, { schema: 1, id, name: id, rev: 0, slots }, input);
-const f32 = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 const snapshot = () => STARTER_PRESETS.map((p) => ({ id: p.id, name: p.name, slots: p.slots }));
 
 describe("preset golden files (shared with the Rust Chain)", () => {

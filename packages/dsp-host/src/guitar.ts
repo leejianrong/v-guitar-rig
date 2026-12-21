@@ -9,7 +9,8 @@ const MASK = SIZE - 1;
 const LN1000 = Math.log(1000); // a 60 dB fall
 /** Steel strings on an electric: a hard pick, and a loop that keeps its highs and rings for seconds. */
 const STEEL = { a: 0.07, t60: 10, pick: 0.8 };
-const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+/** Frequency of a MIDI note number (A4 = 69 = 440 Hz). */
+export const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 interface Event {
   at: number; // sample

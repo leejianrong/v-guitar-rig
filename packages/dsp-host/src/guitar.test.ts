@@ -1,6 +1,6 @@
 import type { Riff } from "@rig/shared";
 import { describe, expect, it } from "vitest";
-import { GuitarSynth, OPEN_STRINGS, renderRiff } from "./guitar";
+import { GuitarSynth, midiHz, OPEN_STRINGS, renderRiff } from "./guitar";
 
 const SR = 48000;
 const riffOf = (notes: Riff["notes"], beats = 4, bpm = 120): Riff => ({
@@ -33,7 +33,6 @@ function pitchHz(x: Float32Array, from: number, to: number): number {
   return SR / (bestLag + (0.5 * (a - c)) / (a - 2 * b + c));
 }
 
-const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 const cents = (hz: number, ref: number) => 1200 * Math.log2(hz / ref);
 
 describe("guitar synth tuning", () => {

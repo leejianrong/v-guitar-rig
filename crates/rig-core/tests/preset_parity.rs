@@ -8,18 +8,14 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+mod common;
+
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/dsp-host/test-data/presets")
+    common::data("presets")
 }
 
 fn f32s(name: &str) -> Vec<f32> {
-    let bytes = std::fs::read(dir().join(name)).unwrap();
-    bytes
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|b| f32::from_le_bytes(*b))
-        .collect()
+    common::f32s(&dir(), name)
 }
 
 fn slots(v: &Value) -> Vec<Slot> {
