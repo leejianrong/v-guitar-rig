@@ -16,6 +16,9 @@ make           # list all targets
 | `make test-integration` | The WASM core in Node: error paths, stability, CPU headroom                   | `make wasm` (done for you)                                     |
 | `make test-e2e`         | Headless Chromium: live clipper, and browser-vs-Node render parity            | `pnpm --filter @rig/web exec playwright install chromium` once |
 | `make test-compose`     | Boots the real docker compose stack: auth, loopback-only binding, UI connects | Docker, Playwright Chromium                                    |
+| `make test-plugin`      | CLAP and VST3 plugin: clippy, parity with the TypeScript goldens, licences    | Rust; X11, GL, ALSA, JACK dev packages for the editor          |
+| `make plugin-shot`      | Opens the plugin window under Xvfb, drives it with the mouse, checks pixels   | Same, plus `xvfb`                                              |
+| `make dist-smoke`       | Extracts the release tarball, starts it and exercises the documented commands | `make dist` first                                              |
 
 CI runs the same jobs. Real-interface latency and stability can't run in CI; record them in [docs/hardware-checks.md](docs/hardware-checks.md).
 

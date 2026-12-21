@@ -34,7 +34,7 @@ To run the daemon in Docker instead (it serves the same UI, keeps your rig files
 make up                       # open http://127.0.0.1:7878
 ```
 
-Live audio always runs in your browser; Docker cannot reach a Windows sound card.
+Live audio always runs in your browser; Docker cannot reach a sound card, so play through the browser.
 
 ## Plugins
 
