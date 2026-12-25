@@ -83,3 +83,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @rig/web exec playwright install --with-deps chromium
       - run: make test-compose
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugins/rig-plugin
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev libjack-jackd2-dev libx11-dev libxcursor-dev libxcb1-dev libxcb-icccm4-dev libxcb-dri2-0-dev libxkbcommon-x11-dev libgl1-mesa-dev
+      - run: make test-plugin
+      - run: make plugin
+      - name: clap-validator
+        run: |
+          gh release download 0.4.1 --repo free-audio/clap-validator --pattern '*ubuntu-22.04.zip' --dir "$RUNNER_TEMP/cv"
+          unzip -q "$RUNNER_TEMP"/cv/*.zip -d "$RUNNER_TEMP/cv"
+          chmod +x "$RUNNER_TEMP"/cv/clap-validator
+          "$RUNNER_TEMP"/cv/clap-validator validate dist/rig-plugin.clap
+        env:
+          GH_TOKEN: ${{ github.token }}
