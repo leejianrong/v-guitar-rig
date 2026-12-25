@@ -84,6 +84,7 @@ impl Default for RigParams {
     fn default() -> Self {
         let names: Arc<Vec<String>> = Arc::new(presets().into_iter().map(|p| p.name).collect());
         let shown = names.clone();
+        let parsed = names.clone();
         let d = &table::PARAMS[0];
         Self {
             #[cfg(feature = "editor")]
@@ -98,6 +99,14 @@ impl Default for RigParams {
             )
             .with_value_to_string(Arc::new(move |v| {
                 shown.get(v as usize).cloned().unwrap_or_default()
+            }))
+            .with_string_to_value(Arc::new(move |s| {
+                let s = s.trim();
+                parsed
+                    .iter()
+                    .position(|n| n.eq_ignore_ascii_case(s))
+                    .map(|i| i as i32)
+                    .or_else(|| s.parse().ok())
             })),
             input: float(1),
             output: float(2),

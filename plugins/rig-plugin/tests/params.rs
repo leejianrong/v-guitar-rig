@@ -28,6 +28,24 @@ fn the_preset_parameter_shows_the_preset_names() {
     assert_eq!(p.preset.preview_plain(1.0), 12, "thirteen presets");
 }
 
+/// clap-validator found that typing a preset name did nothing: every parameter must convert text back to
+/// a value, or none may.
+#[test]
+fn a_preset_name_typed_by_the_host_selects_that_preset() {
+    let p = RigParams::default();
+    let (_, ptr, _) = p.param_map().into_iter().next().unwrap();
+    for (name, plain) in [
+        ("Glass Clean", 0),
+        ("captured amp", 12),
+        (" Blue Crunch ", 1),
+    ] {
+        let n = unsafe { ptr.string_to_normalized_value(name) }
+            .unwrap_or_else(|| panic!("{name:?} did not parse"));
+        assert_eq!(p.preset.preview_plain(n), plain, "{name:?}");
+    }
+    assert!(unsafe { ptr.string_to_normalized_value("no such amp") }.is_none());
+}
+
 /// A host saves each parameter's value and restores it through its normalized form. nih-plug keeps the
 /// setter private to its wrappers, so this checks the conversion in both directions, which is where a
 /// range or step mistake would lose a value.
