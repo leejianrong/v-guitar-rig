@@ -28,9 +28,9 @@ Setup of the author's machine (2026-12-09): Ubuntu, PipeWire 1.0.5 with WirePlum
 
 Target: round trip <= 40 ms, no dropouts in 10 minutes. If it misses at quantum 64, record the numbers and file a card for a native audio host (docs/PLAN.md, ADR-0010).
 
-| Date               | Quantum | Browser | Round trip (ms, 5 runs) | 10-min dropouts | Notes |
-| ------------------ | ------- | ------- | ----------------------- | --------------- | ----- |
-| _not yet measured_ |         |         |                         |                 |       |
+| Date       | Quantum     | Browser | Round trip (ms, 5 runs)              | 10-min dropouts | Notes                                                                                                                                                                                                                                                                                                     |
+| ---------- | ----------- | ------- | ------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-26 | 64 (forced) | Firefox | not measured (no loopback cable yet) | not measured    | `pw-top` while playing: Scarlett sink and source nodes at quant 64, but the Firefox streams ran at **1200 frames in (25 ms) and 900 out (19 ms)**, so the browser's own buffers, not the device, set the delay. Firefox streams logged ERR 7 to 14 xruns. `pactl` showed no sink-inputs. Retry in Chrome. |
 
 ## V11: the plugin in a real host
 
