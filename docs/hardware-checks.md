@@ -32,6 +32,19 @@ Target: round trip <= 40 ms, no dropouts in 10 minutes. If it misses at quantum 
 | ---------- | ----------- | ------- | ------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-26 | 64 (forced) | Firefox | not measured (no loopback cable yet) | not measured    | `pw-top` while playing: Scarlett sink and source nodes at quant 64, but the Firefox streams ran at **1200 frames in (25 ms) and 900 out (19 ms)**, so the browser's own buffers, not the device, set the delay. Firefox streams logged ERR 7 to 14 xruns. `pactl` showed no sink-inputs. Retry in Chrome. |
 
+## Linux: rig-standalone against the browser (VGR-74, the ADR-0012 gate)
+
+The gate for the native engine: the standalone must clearly beat the browser at the same device and quantum. Pass is a round trip well under 15 ms and no dropouts in 10 minutes; otherwise look at the audio setup first.
+
+1. Build: `cd plugins/rig-plugin && cargo build --release --features vst3,editor,standalone --bin rig-standalone`.
+2. Force the quantum: `pw-metadata -n settings 0 clock.force-quantum 64` (resets on restart; undo with `... clock.force-quantum 0`). Close the browser tab so only one client is running.
+3. Run it through PipeWire's ALSA device (there is no `pw-jack` on this machine, and `hw:` is held by PipeWire): `plugins/rig-plugin/target/release/rig-standalone -b alsa --input-device pipewire --output-device pipewire -p 64 -r 48000`. The Scarlett must be the default sink and source.
+4. Round trip: cable from line output to input 2 (monitoring and volume down), then measure the delay of a click or the test tone sent out and recorded back (for example `pw-cat`/`sox` or Audacity's latency test), five runs. Watch `pw-top` for the standalone's ERR count over 10 minutes.
+
+| Date               | Quantum | Host           | Round trip (ms, 5 runs) | 10-min dropouts | Notes |
+| ------------------ | ------- | -------------- | ----------------------- | --------------- | ----- |
+| _not yet measured_ |         | rig-standalone |                         |                 |       |
+
 ## V11: the plugin in a real host
 
 `make plugin` builds `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/` (ADR-0010). The tests drive both through a fake host; neither has been loaded in a real one.
