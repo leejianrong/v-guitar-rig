@@ -39,7 +39,7 @@ A web app (plus local daemon) where you plug a guitar into your audio interface 
 - Digital twin / hand tracking (deferred; expect plausible hands rather than exact fretting).
 - Circuit builder UI, LLM-authored netlists, BOM export, manufacturing (later milestones; pedals before tube amps, which add high-voltage and certification duties).
 - Accounts, hosted multi-user service, registry, mobile, VST/AU export (ADR-0010 sketches it), MIDI controllers beyond the keyboard source.
-- Native ASIO host (kept possible by ADR-0001, built only if measured latency is a problem).
+- A native audio engine was out of M1; measured latency made it necessary, see ADR-0012 (slices V12 to V15).
 
 ## Requirements
 
