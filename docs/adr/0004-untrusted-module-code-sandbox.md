@@ -1,6 +1,6 @@
 # ADR-0004: Generated module code is untrusted and runs only in sandboxed scopes
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: the TypeScript sandbox goes away with TypeScript modules; WASM modules are the sandboxed path.
 - Date: 2026-11-03
 - Deciders: Jian
 

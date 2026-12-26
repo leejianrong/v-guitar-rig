@@ -308,6 +308,59 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 - **Host-style:** the plugin renders the golden after exactly its latency at any buffer size, channels are independent, a preset swap makes no click, automation and state round-trip through the VST3 COM interfaces, and no dependency is GPL-only.
 - **Manual:** loading in a real DAW and running the validators (`docs/hardware-checks.md`, VGR-63 and VGR-64).
 
+## V12: Native engine and CLI (ADR-0012)
+
+**Delivers:** playable latency. A native Rust process owns the audio device; a CLI and the browser UI are clients.
+
+**Build plan**
+
+1. Measure `rig-standalone` on the interface at quantum 64 against the browser (the gate in ADR-0012).
+2. `rig-engine`: audio thread (`cpal`, JACK on Linux) running `rig-core`, a control thread, a lock-free parameter queue, device and preset selection.
+3. `rig` CLI: `play`, `list`, `set`, `measure` (loopback latency), `render`.
+4. A local socket protocol: control messages in, binary tap frames out; the browser UI connects as a client.
+
+**Demo:** plug in the guitar, run `rig play --preset "Stack Rock"`, and play with the loopback figure printed by `rig measure`.
+
+### Test plan
+
+- **Real time:** the audio callback allocates and locks nothing (counting allocator and a lock-free queue test).
+- **Parity:** the engine renders the same goldens as the plugin.
+- **Manual:** latency and dropouts on the interface (`docs/hardware-checks.md`).
+
+## V13: The Rust chain in the browser
+
+**Delivers:** the hosted playground with sample tracks, running the same Rust code as native, so the TypeScript engine can be archived.
+
+**Build plan**
+
+1. WASM exports for the chain: create from a preset, set a param, process a block.
+2. The AudioWorklet drives the Rust chain; a switch keeps the TypeScript one until parity.
+3. A native-versus-WASM golden check at a tolerance of about 1e-5 for all thirteen presets.
+
+**Demo:** open the page with no instrument, pick a sample track and a preset, and hear it.
+
+## V14: Rust module SDK (WASM)
+
+**Delivers:** new pedals written in Rust by an agent or by hand, sandboxed.
+
+**Build plan**
+
+1. A declarative graph format over existing Rust blocks (tier 1).
+2. A `Module` SDK crate compiled to `wasm32`, a loader in the engine (wasmtime spike first), hot swap with the preset crossfade (tier 2).
+3. The same `.wasm` loads in the browser worklet.
+4. An agent workflow: write, build, render, listen, adjust.
+
+## V15: Daemon into the engine, archive TypeScript
+
+**Delivers:** one Rust binary, no Node at run time, and the TypeScript engine archived.
+
+**Build plan**
+
+1. Native `rig render` replaces the TypeScript render for the agent loop.
+2. Board storage and the HTTP API and live events move into the engine, keeping ADR-0002's rules.
+3. MCP moves last.
+4. Archive the TypeScript `Chain`, modules, sandbox and daemon; goldens become Rust snapshots; update AGENTS.md.
+
 ## Later milestones (not sliced yet)
 
 - M2: circuit builder, more parts (BJT, JFET, op-amp, triode), schematic view, BOM export.

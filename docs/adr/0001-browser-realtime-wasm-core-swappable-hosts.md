@@ -1,6 +1,6 @@
 # ADR-0001: Realtime audio runs in the browser on a WASM DSP core with swappable hosts
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: live audio moves to a native engine; the browser keeps a playground running the same Rust core.
 - Date: 2026-11-03
 - Deciders: Jian
 

@@ -1,6 +1,6 @@
 # ADR-0003: Three module kinds share one parameter schema
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: the behavioural-TypeScript kind is deprecated in favour of Rust (declarative graphs and a WASM SDK); the netlist and NAM kinds stay.
 - Date: 2026-11-03
 - Deciders: Jian
 
