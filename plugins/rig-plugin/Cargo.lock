@@ -2072,6 +2072,7 @@ version = "0.0.0"
 name = "rig-plugin"
 version = "0.0.0"
 dependencies = [
+ "jack",
  "nih_plug",
  "nih_plug_egui",
  "rig-core",

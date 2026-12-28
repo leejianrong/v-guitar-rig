@@ -17,14 +17,20 @@ crate-type = ["cdylib", "lib"]
 vst3 = ["dep:vst3"]
 # `editor` draws the plugin window with egui (CLAP only; ADR-0011). Needs X11 and GL development packages.
 editor = ["dep:nih_plug_egui"]
-standalone = ["nih_plug/standalone"]
+standalone = ["nih_plug/standalone", "dep:jack"]
 
 [[bin]]
 name = "rig-standalone"
 path = "src/bin/rig-standalone.rs"
 required-features = ["standalone", "editor"]
 
+[[bin]]
+name = "rig-loopback"
+path = "src/bin/rig-loopback.rs"
+required-features = ["standalone"]
+
 [dependencies]
+jack = { version = "0.11.4", optional = true }
 # nih-plug is ISC. Default features are off: its VST3 export pulls in a GPL-flagged binding (ADR-0010).
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011", default-features = false }
 nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011", default-features = true, optional = true }
