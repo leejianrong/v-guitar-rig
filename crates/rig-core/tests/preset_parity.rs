@@ -59,6 +59,11 @@ fn every_shipped_preset_matches_the_typescript_chain() {
             chain.process(&input[r.clone()], &mut out[r]);
         }
         assert!(chain.faults.is_empty(), "{id}: {:?}", chain.faults);
+        // the WASM render is diffed against this one in packages/dsp-host (`make test-integration`)
+        if let Ok(dir) = std::env::var("RIG_NATIVE_RENDERS") {
+            let bytes: Vec<u8> = out.iter().flat_map(|v| v.to_le_bytes()).collect();
+            std::fs::write(PathBuf::from(dir).join(format!("{id}.f32")), bytes).unwrap();
+        }
         let want = f32s(&format!("{id}.f32"));
         assert_eq!(out.len(), want.len(), "{id}: length");
         let worst = out
