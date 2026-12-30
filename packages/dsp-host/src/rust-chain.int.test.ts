@@ -12,7 +12,7 @@ const f32s = (name: string) => {
   const b = readFileSync(data(name));
   return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
 };
-const presets: { id: string; slots: unknown[] }[] = JSON.parse(
+const presets: { id: string; slots: Slot[] }[] = JSON.parse(
   readFileSync(data("presets.json"), "utf8"),
 );
 
@@ -30,7 +30,7 @@ describe("the Rust Chain in WASM (ADR-0012)", () => {
   for (const p of presets) {
     it(`renders ${p.id} like the golden file`, () => {
       const chain = new RigChain(instance(), 48000);
-      chain.setSlots(p.slots as Slot[]);
+      chain.setSlots(p.slots);
       const input = f32s("input.f32");
       const got = render(chain, input);
       const want = f32s(`${p.id}.f32`);
@@ -46,7 +46,7 @@ describe("the Rust Chain in WASM (ADR-0012)", () => {
 
   it("turning a level knob down makes the output quieter", () => {
     const chain = new RigChain(instance(), 48000);
-    const board = presets.find((p) => p.id === "glass-clean")?.slots as { id: string }[];
+    const board = presets.find((p) => p.id === "glass-clean")?.slots ?? [];
     chain.setSlots(board);
     const input = f32s("input.f32").subarray(0, 128 * 200);
     const rms = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
