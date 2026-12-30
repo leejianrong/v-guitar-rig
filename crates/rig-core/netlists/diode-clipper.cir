@@ -1,0 +1,7 @@
+* diode clipper (2.2k + 10n lowpass into antiparallel 1N4148)
+V vin in 0 IN 10
+R r1 in out 2.2k
+C c1 out 0 10n
+D d1 out 0 1N4148
+D d2 0 out 1N4148
+OUT out 1.4

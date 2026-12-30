@@ -1,5 +1,5 @@
 # The daemon serves the web UI and the API. Live audio runs in your browser, not in the container
-# (docs/adr/0001): Docker cannot reach a Windows sound card.
+# (docs/adr/0001): Docker cannot reach a sound card.
 services:
   rig:
     build: .

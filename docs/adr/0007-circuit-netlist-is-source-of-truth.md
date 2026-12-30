@@ -19,11 +19,11 @@ The long-term goal is to build pedals and amps from real transistors, tubes and 
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Behavioral models only | Cannot produce a real BOM or true part-level behaviour |
-| Wrap ngspice/Xyce | Not realtime, native-only, awkward in a worklet |
-| WDF-only | Great for fixed topologies, poor for arbitrary user-built nonlinear circuits |
+| Option                 | Why not                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| Behavioral models only | Cannot produce a real BOM or true part-level behaviour                       |
+| Wrap ngspice/Xyce      | Not realtime, native-only, awkward in a worklet                              |
+| WDF-only               | Great for fixed topologies, poor for arbitrary user-built nonlinear circuits |
 
 ## Consequences
 

@@ -43,7 +43,7 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 **Build plan**
 
-1. Node daemon with HTTP/WS API, token auth, 127.0.0.1 bind; docker compose file serving UI and API.
+1. Node daemon with an HTTP API (live board changes arrive over server-sent events in V3), token auth, 127.0.0.1 bind; docker compose file serving UI and API.
 2. Host the same WASM in Node; `rig render --board --input --out` plus `--json`.
 3. Parity harness comparing worklet output (captured in Chromium) to Node render.
 4. Rig directory with schema-versioned board file and watcher.
@@ -75,9 +75,10 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 **Build plan**
 
 1. Module registry and param schema for behavioral modules; loader in worklet and Node.
-2. Ship a starter set: overdrive, fuzz, delay, chorus, reverb, tuner-style bypass, noise gate.
-3. Library grid and board editor: add, reorder, bypass, knobs, with smoothing and 20 ms crossfade on swap.
-4. Per-slot taps feeding the signal view.
+2. Ship a starter set: overdrive, fuzz, delay, chorus, reverb, noise gate (plus the circuit-solved diode clipper).
+3. Shelf and board editor: add, remove, reorder (drag or buttons), bypass footswitch, rotary knobs; 10 ms parameter smoothing, and a 10 ms fade-out/fade-in (a duck, not a true crossfade) around any change of order, membership or bypass.
+4. Jacks between pedals pick the tap shown in the signal view (waveform and spectrogram).
+5. The daemon pushes accepted board writes to the UI over server-sent events, so agent edits appear live.
 
 **Demo:** Build a board of four pedals, reorder them while playing, and hear no clicks while the waveform and spectrogram follow each stage.
 
@@ -87,17 +88,20 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 #### End-to-end
 
-- Reordering two pedals while a looped DI plays produces no sample discontinuity above -40 dBFS at the swap.
-- Moving a knob updates the output within 50 ms and the UI knob reflects an agent-set value.
+- In Chromium, a board can be edited end to end: add, reorder, tune a knob by keyboard, reset it, bypass, pick a tap, remove.
+- Against the real docker stack, a pedal and knob value written by another client appear in the UI without a reload.
+- Browser worklet output still equals the Node render within 1e-5 with the shared `Chain` engine.
 
 #### Integration
 
-- Two concurrent board edits: the second with a stale rev is rejected, not lost.
+- Two concurrent board edits: the second with a stale rev is rejected, not lost; accepted writes are streamed to subscribers.
+- Reordering two pedals, or toggling bypass, mid-stream adds no step larger than 0.01 (-40 dBFS) over the unswapped baseline.
 
 #### Unit
 
 - Taper functions map 0..1 to the declared range monotonically.
-- Parameter smoothing reaches target within the declared time.
+- Parameter smoothing is within 1% of target after 50 ms; out-of-range values are clamped.
+- Every starter pedal stays finite and bounded on impulse, noise, full-scale square and DC; a module that throws or emits NaN is bypassed and reported.
 
 ## V4: Per-effect real-time visuals
 
@@ -105,10 +109,14 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 **Build plan**
 
-1. Analysis tap ring buffer to the main thread; FFT and spectrogram renderer on OffscreenCanvas.
-2. Transfer-curve probe, impulse and frequency response measurement on a module copy.
-3. Before/after spectrum, envelope follower, declared-descriptor widgets (delay taps, LFO).
-4. Frame-budget instrumentation.
+Stories are on Pandan board VGR, epic VGR-E4 (25 points).
+
+1. Selecting a pedal opens a detail panel (VGR-1).
+2. The worklet streams the selected pedal's input and output taps as a pair, through the existing tap path (VGR-2).
+3. Before/after spectrum, then envelope follower (VGR-3, VGR-4).
+4. Transfer curve and frequency response, measured on a throwaway module copy on the main thread so live audio cannot be disturbed (VGR-5, VGR-6).
+5. Declared descriptors drawn by the host: delay taps, chorus LFO (VGR-7).
+6. Frame and underrun counters plus a 60 s soak; canvases move to OffscreenCanvas only if the budget is missed (VGR-8).
 
 **Demo:** Select a fuzz pedal and see its measured transfer curve and before/after spectrum update live as you turn the gain knob; select the delay and see its tap times drawn.
 
@@ -118,7 +126,7 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 #### End-to-end
 
-- With six modules active the UI holds >= 55 fps average over 60 s while audio has zero underruns.
+- With six modules active the UI holds >= 55 fps average over 60 s (asserted). Zero underruns is a manual check on real hardware (docs/hardware-checks.md): headless Chromium on WSL2 reports underruns even idle, so asserting it there would measure the environment.
 - The transfer curve of a hard clipper shows the declared clip level within 1 dB.
 
 #### Integration
@@ -136,7 +144,7 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 **Build plan**
 
 1. MCP server and CLI commands: `module new`, `module check`, `board set`, `render` with descriptors and optional spectrogram PNG.
-2. Safety gate: compile, schema, stability tests, CPU budget; Node worker with permission model.
+2. Safety gate: compile, schema, stability tests, CPU budget; sandbox process with permission model and a vm realm (not a worker: the permission model is per process).
 3. Auto-bypass on runtime fault with error returned to UI and agent.
 4. Documented agent workflow prompt (spec for the LLM client).
 
@@ -153,7 +161,7 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 #### Integration
 
-- A module that tries `fs` or network access inside the Node worker is denied and reported with exit code 4.
+- A module that tries `fs` or network access inside the sandbox is denied and reported with exit code 4.
 - `render` returns identical descriptors on repeated runs of the same board and input.
 
 #### Unit
@@ -192,13 +200,13 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 
 ## V7: NAM amp preset
 
-**Delivers:** R4, R0 (realism)
+**Delivers:** R4, R0 (realism). Decisions in ADR-0009. Done, with a stand-in capture.
 
 **Build plan**
 
-1. Integrate the NAM WASM runtime as a Capture module kind.
-2. Package one licence-cleared capture; add it to a shipped preset.
-3. Runtime CPU budget check and fallback to the behavioral amp if over budget.
+1. Run NAM WaveNet inference in `rig-core` (a Rust port, not the C++ runtime) as a Capture module kind.
+2. Package one licence-cleared capture (the MIT stand-in from the NAM core's examples); add it to a shipped preset with an Amp switch. A real amp capture needs the owner's gear (VGR-50).
+3. CPU budget check before a capture is switched in, and fallback to the behavioral amp if over budget.
 
 **Demo:** Switch a preset between the behavioral amp and the NAM capture and hear and see the difference in spectrogram.
 
@@ -217,6 +225,141 @@ Vertical increments. Each ends in something you can demonstrate. Slice 1 confron
 #### Unit
 
 - The capture module exposes the common param schema and reports its sample rate.
+
+## V8: Riffs, virtual guitar, amp with effects loop, wah
+
+**Delivers:** test a tone on a riff, an amp that looks and works like one. Decisions in ADR-0008. Done.
+
+**Build plan**
+
+1. Riffs as JSON (and ASCII tab) in `rig/riffs`, with a plucked-string guitar synth shared by the worklet and Node; CLI, MCP and `render --riff`.
+2. Tab editor with playhead, loop and live edit; audio-file source.
+3. LUFS meter (BS.1770); presets levelled to -16 LUFS on the shipped riffs.
+4. Amp split into preamp and power amp (`amp@1` kept), drawn as one head with a SEND/RETURN loop; presets moved to the new layout.
+5. Wah with a treadle.
+
+**Demo:** Load Cosmic Lead, play the pentatonic riff, drag the delay in and out of the loop and watch the Level strip.
+
+### Test plan
+
+#### End-to-end
+
+- Edit a riff in the browser and hear it; a riff written through the CLI plays; the meter reads the output; the wah's low tone falls at the toe.
+
+#### Integration
+
+- Every preset renders loud enough and sits within tolerance of -16 LUFS; a pedal in the loop is pushed through the power stage.
+
+#### Unit
+
+- Synth tuning within 0.4 cents; the EBU reference reads -23.0 LUFS; preamp plus power amp match `amp@1` to 1e-5; tab parse and format round-trip.
+
+## V9: Live instruments: real guitar and MIDI keyboard
+
+**Delivers:** play a real electric guitar through an audio interface, and a USB MIDI keyboard as an electric piano, into the same board.
+
+**Build plan**
+
+1. Input device and channel picker for the Guitar source (a Focusrite's Hi-Z jacks are channels 1 and 2); input trim and a clip light.
+2. Web MIDI keyboard source: note on/off, sustain, all-notes-off, unplug handling.
+3. Polyphonic electric piano voice (8 voices, tine and pickup), shared by the worklet and Node, with an offline event-list render.
+4. Hardware check on Ubuntu with the Focusrite (`docs/hardware-checks.md`, manual).
+
+**Demo:** plug in a guitar and a keyboard, pick each as the source, and hear them through the same amp.
+
+### Test plan
+
+- **End-to-end:** a fake stereo input plays only the chosen channel; a fake MIDI port plays notes through the board and unplugging stops them.
+- **Unit:** each key within 1 cent; eight notes stay under full scale; trim of +6 dB doubles the peak.
+
+## V10: Release tarball (ADR-0010, standalone first)
+
+**Delivers:** a download that runs the whole rig with only Node installed.
+
+**Build plan**
+
+1. `make dist` bundles the daemon (`rig.mjs`, `sandbox.mjs`), the web UI, `rig_core.wasm`, a launcher and `INSTALL.md` into `dist/rig-<version>-<os>-<arch>.tar.gz` with a checksum.
+2. `make dist-smoke` extracts it, starts it and exercises it.
+3. `docs/install.md`: start, files, guitar and MIDI setup, PipeWire latency tip, troubleshooting.
+
+**Demo:** extract the tarball on a machine with Node 24, run `./rig`, open the printed address and play.
+
+### Test plan
+
+- **Smoke (`make dist-smoke`, not in `make check`):** the UI is served, an authenticated API call works and an unauthenticated one gets 401, `INSTALL.md` is in the tarball, and the documented `render` and `--help` commands run from the extracted folder with no environment set.
+- Publishing the tarball from CI on a version tag is VGR-53 and needs a workflow edit.
+
+## V11: Native plugin (ADR-0010 option B, ADR-0011)
+
+**Delivers:** the rig as a CLAP and a VST3 effect, so DAW users can load it.
+
+**Build plan**
+
+1. `crates/rig-core` ports the `Chain` and every module, amp, cab and the NAM capture to Rust (the same engine for WASM and native, no browser or OS calls).
+2. `plugins/rig-plugin` (own workspace): one crate, a shared parameter table, thirteen presets, input and output level and five trims, a 128-frame latency, and a crossfade on preset change. CLAP through nih-plug (ISC); VST3 through the `vst3` crate (MIT or Apache-2.0), never nih-plug's GPL-flagged binding. An optional egui window (`--features editor`) for CLAP.
+3. `make plugin` builds `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/`; `make test-plugin` and `make plugin-shot` check them.
+
+**Demo:** load the plugin in a host, pick a preset and play a guitar track through it.
+
+### Test plan
+
+- **Parity:** golden files from the TypeScript `Chain` (`packages/dsp-host/test-data`) are checked by both sides at 1e-6 (modules) and 1e-5 (the 13 shipped presets); a change to a TypeScript module or preset fails until the Rust side matches.
+- **Real time:** `Chain::process` and the plugin's audio path allocate nothing (counting allocator).
+- **Host-style:** the plugin renders the golden after exactly its latency at any buffer size, channels are independent, a preset swap makes no click, automation and state round-trip through the VST3 COM interfaces, and no dependency is GPL-only.
+- **Manual:** loading in a real DAW and running the validators (`docs/hardware-checks.md`, VGR-63 and VGR-64).
+
+## V12: Native engine and CLI (ADR-0012)
+
+**Delivers:** playable latency. A native Rust process owns the audio device; a CLI and the browser UI are clients.
+
+**Build plan**
+
+1. Measure `rig-standalone` on the interface at quantum 64 against the browser (the gate in ADR-0012).
+2. `rig-engine`: audio thread (`cpal`, JACK on Linux) running `rig-core`, a control thread, a lock-free parameter queue, device and preset selection.
+3. `rig` CLI: `play`, `list`, `set`, `measure` (loopback latency), `render`.
+4. A local socket protocol: control messages in, binary tap frames out; the browser UI connects as a client.
+
+**Demo:** plug in the guitar, run `rig play --preset "Stack Rock"`, and play with the loopback figure printed by `rig measure`.
+
+### Test plan
+
+- **Real time:** the audio callback allocates and locks nothing (counting allocator and a lock-free queue test).
+- **Parity:** the engine renders the same goldens as the plugin.
+- **Manual:** latency and dropouts on the interface (`docs/hardware-checks.md`).
+
+## V13: The Rust chain in the browser
+
+**Delivers:** the hosted playground with sample tracks, running the same Rust code as native, so the TypeScript engine can be archived.
+
+**Build plan**
+
+1. WASM exports for the chain: create from a preset, set a param, process a block.
+2. The AudioWorklet drives the Rust chain; a switch keeps the TypeScript one until parity.
+3. A native-versus-WASM golden check at a tolerance of about 1e-5 for all thirteen presets.
+
+**Demo:** open the page with no instrument, pick a sample track and a preset, and hear it.
+
+## V14: Rust module SDK (WASM)
+
+**Delivers:** new pedals written in Rust by an agent or by hand, sandboxed.
+
+**Build plan**
+
+1. A declarative graph format over existing Rust blocks (tier 1).
+2. A `Module` SDK crate compiled to `wasm32`, a loader in the engine (wasmtime spike first), hot swap with the preset crossfade (tier 2).
+3. The same `.wasm` loads in the browser worklet.
+4. An agent workflow: write, build, render, listen, adjust.
+
+## V15: Daemon into the engine, archive TypeScript
+
+**Delivers:** one Rust binary, no Node at run time, and the TypeScript engine archived.
+
+**Build plan**
+
+1. Native `rig render` replaces the TypeScript render for the agent loop.
+2. Board storage and the HTTP API and live events move into the engine, keeping ADR-0002's rules.
+3. MCP moves last.
+4. Archive the TypeScript `Chain`, modules, sandbox and daemon; goldens become Rust snapshots; update AGENTS.md.
 
 ## Later milestones (not sliced yet)
 

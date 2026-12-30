@@ -1,7 +1,18 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { KNOWN_MODULES, ModuleError, renderBoard } from "@rig/dsp-host";
-import { type Board, testClip, validateBoard } from "@rig/shared";
+import { ModuleError, measureLoudness, renderRiff } from "@rig/dsp-host";
+import {
+  type Board,
+  type Preset,
+  type Riff,
+  testClip,
+  validateBoard,
+  validateRiff,
+} from "@rig/shared";
+import { daemonClient } from "./client";
+import { runMcp } from "./mcp";
+import { renderAny } from "./render";
+import { SANDBOX_SCRIPT } from "./sandbox";
 import { startServer } from "./server";
 import { RigStore } from "./store";
 import { decodeWav, encodeWav } from "./wav";
@@ -44,17 +55,27 @@ export function exitCodeFor(e: unknown): number {
 const USAGE = `rig: virtual guitar rig
 
   rig serve  [--rig-dir DIR] [--port N] [--host H] [--web-dir DIR]
-  rig render --board FILE|ID [--input FILE.wav|test] [--seconds N] --out FILE.wav [--rig-dir DIR] [--json]
+  rig render --board FILE|ID [--input FILE.wav|test | --riff ID|FILE.json] [--seconds N] --out FILE.wav [--rig-dir DIR] [--json]
   rig board get ID [--json]            talk to a running daemon (--url, token from RIG_TOKEN or <rig-dir>/.rig/token)
   rig board set FILE [--expected-rev N] [--json]
+  rig module new FILE.js [--expected-rev N]   add a generated module (checked in the sandbox first)
+  rig module check ID                         re-run the safety gate on a stored module
+  rig module list
+  rig preset list | get ID | search WORDS... | new FILE.json [--expected-rev N]   presets (a board plus tags)
+  rig riff list | get ID | new FILE.json | new FILE.txt --id ID [--name N --bpm N --step BEATS]   riffs the virtual guitar plays (JSON, or ASCII tab)
+  rig mcp [--url URL] [--rig-dir DIR]          MCP server on stdio for an LLM client (needs a running daemon)
 
 Exit codes: 0 ok, 1 error, 2 validation, 3 stale rev, 4 module failure.`;
 
+/** `RIG_WASM`, else the core shipped next to `rig.mjs` in a release, else the workspace build. */
 function wasmPath(io: Io): string {
+  const beside = new URL("./rig_core.wasm", import.meta.url).pathname;
   return (
     io.env.RIG_WASM ??
-    new URL("../../../target/wasm32-unknown-unknown/release/rig_core.wasm", import.meta.url)
-      .pathname
+    (existsSync(beside)
+      ? beside
+      : new URL("../../../target/wasm32-unknown-unknown/release/rig_core.wasm", import.meta.url)
+          .pathname)
   );
 }
 
@@ -92,7 +113,10 @@ export async function runCli(argv: string[], io: Io): Promise<number> {
       let board: Board | null;
       const file = resolve(io.cwd, boardArg);
       if (boardArg.endsWith(".json") || existsSync(file)) {
-        const v = validateBoard(JSON.parse(readFileSync(file, "utf8")), KNOWN_MODULES);
+        const v = validateBoard(
+          JSON.parse(readFileSync(file, "utf8")),
+          new RigStore(rigDir).knownModules(),
+        );
         if (!v.ok) {
           io.err(`invalid board:\n  ${v.errors.join("\n  ")}\n`);
           return EXIT.validation;
@@ -108,59 +132,138 @@ export async function runCli(argv: string[], io: Io): Promise<number> {
       const inputArg = str("input") ?? "test";
       let input: Float32Array;
       let sampleRate = 48000;
-      if (inputArg === "test") input = testClip(Math.round(Number(str("seconds") ?? 5) * 48000));
+      if (str("riff")) {
+        const given = str("riff") as string;
+        const store = new RigStore(rigDir);
+        const v = given.endsWith(".json")
+          ? validateRiff(JSON.parse(readFileSync(resolve(io.cwd, given), "utf8")))
+          : { ok: true as const, riff: store.getRiff(given) as Riff };
+        if (!v.ok || !v.riff) {
+          io.err(`invalid riff: ${v.ok ? `no riff '${given}'` : v.errors.join("; ")}\n`);
+          return EXIT.validation;
+        }
+        input = renderRiff(v.riff, 48000, 1.5);
+      } else if (inputArg === "test")
+        input = testClip(Math.round(Number(str("seconds") ?? 5) * 48000));
       else {
         const w = decodeWav(readFileSync(resolve(io.cwd, inputArg)));
         input = w.samples;
         sampleRate = w.sampleRate;
       }
-      const out = renderBoard(
-        new WebAssembly.Module(readFileSync(wasmPath(io))),
-        board,
-        input,
-        sampleRate,
-      );
+      const env = {
+        wasm: new WebAssembly.Module(readFileSync(wasmPath(io))),
+        wasmPath: wasmPath(io),
+        sandboxScript: io.env.RIG_SANDBOX ?? SANDBOX_SCRIPT,
+        store: new RigStore(rigDir),
+      };
+      const { output: out, descriptors } = await renderAny(env, board, input, sampleRate);
       writeFileSync(resolve(io.cwd, outPath), encodeWav(out, sampleRate));
-      let peak = 0;
-      for (const v of out) peak = Math.max(peak, Math.abs(v));
-      const summary = { out: outPath, frames: out.length, sampleRate, peak };
+      const loudness = measureLoudness(out, sampleRate);
+      const summary = { out: outPath, frames: out.length, sampleRate, descriptors, loudness };
       io.out(
         json
           ? `${JSON.stringify(summary)}\n`
-          : `wrote ${outPath} (${out.length} frames, peak ${peak.toFixed(3)})\n`,
+          : `wrote ${outPath} (${out.length} frames, peak ${descriptors.peakDb} dB, ${loudness.integrated.toFixed(1)} LUFS, centroid ${descriptors.centroidHz} Hz, THD ${descriptors.thdPercent}%)\n`,
       );
       return EXIT.ok;
     }
 
-    if (cmd === "board" && (sub === "get" || sub === "set")) {
-      const base = str("url") ?? io.env.RIG_URL ?? "http://127.0.0.1:7878";
-      let token = io.env.RIG_TOKEN;
-      if (!token) {
-        try {
-          token = readFileSync(join(rigDir, ".rig", "token"), "utf8").trim();
-        } catch {
-          io.err("no token: set RIG_TOKEN or point --rig-dir at the daemon's rig directory\n");
-          return EXIT.error;
+    if (cmd === "mcp") {
+      await runMcp(
+        daemonClient(
+          str("url") ?? io.env.RIG_URL ?? "http://127.0.0.1:7878",
+          rigDir,
+          io.env.RIG_TOKEN,
+        ),
+      );
+      return EXIT.ok;
+    }
+
+    if (
+      (cmd === "board" && (sub === "get" || sub === "set")) ||
+      cmd === "module" ||
+      cmd === "preset" ||
+      cmd === "riff"
+    ) {
+      const call = daemonClient(
+        str("url") ?? io.env.RIG_URL ?? "http://127.0.0.1:7878",
+        rigDir,
+        io.env.RIG_TOKEN,
+      );
+      const need = (what: string, v: string | undefined) => {
+        if (v) return v;
+        throw Object.assign(new Error(`rig ${cmd} ${sub} needs ${what}`), {
+          exit: EXIT.validation,
+        });
+      };
+      let res: Awaited<ReturnType<typeof call>>;
+      if (cmd === "board" && sub === "get") {
+        res = await call("GET", `/api/boards/${need("a board id", pos[2])}`);
+      } else if (cmd === "preset" && sub === "list") {
+        res = await call("GET", "/api/presets");
+      } else if (cmd === "preset" && sub === "search") {
+        res = await call(
+          "GET",
+          `/api/presets/search?q=${encodeURIComponent(need("what to look for", pos.slice(2).join(" ")))}`,
+        );
+      } else if (cmd === "preset" && sub === "get") {
+        res = await call("GET", `/api/presets/${need("a preset id", pos[2])}`);
+      } else if (cmd === "preset" && sub === "new") {
+        const preset = JSON.parse(
+          readFileSync(resolve(io.cwd, need("a preset file", pos[2])), "utf8"),
+        ) as Preset;
+        const rev = str("expected-rev");
+        res = await call("PUT", `/api/presets/${preset.id}`, {
+          expectedRev: rev === undefined ? 0 : Number(rev),
+          preset,
+        });
+      } else if (cmd === "riff" && sub === "list") {
+        res = await call("GET", "/api/riffs");
+      } else if (cmd === "riff" && sub === "get") {
+        res = await call("GET", `/api/riffs/${need("a riff id", pos[2])}`);
+      } else if (cmd === "riff" && sub === "new") {
+        const file = need("a riff file", pos[2]);
+        const text = readFileSync(resolve(io.cwd, file), "utf8");
+        const rev = str("expected-rev") === undefined ? 0 : Number(str("expected-rev"));
+        if (file.endsWith(".json")) {
+          const riff = JSON.parse(text) as Riff;
+          res = await call("PUT", `/api/riffs/${riff.id}`, { expectedRev: rev, riff });
+        } else {
+          const id = need("--id for a tab file", str("id"));
+          const tab = {
+            tab: text,
+            name: str("name"),
+            bpm: str("bpm") && Number(str("bpm")),
+            step: str("step") && Number(str("step")),
+          };
+          res = await call("PUT", `/api/riffs/${id}`, { expectedRev: rev, tab });
         }
-      }
-      const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
-      let res: Response;
-      if (sub === "get") {
-        if (!pos[2]) return io.err("rig board get needs a board id\n"), EXIT.validation;
-        res = await fetch(`${base}/api/boards/${pos[2]}`, { headers });
-      } else {
-        if (!pos[2]) return io.err("rig board set needs a board file\n"), EXIT.validation;
-        const board = JSON.parse(readFileSync(resolve(io.cwd, pos[2]), "utf8")) as Board;
+      } else if (cmd === "board") {
+        const board = JSON.parse(
+          readFileSync(resolve(io.cwd, need("a board file", pos[2])), "utf8"),
+        ) as Board;
         const expectedRev =
           str("expected-rev") !== undefined ? Number(str("expected-rev")) : board.rev;
-        res = await fetch(`${base}/api/boards/${board.id}`, {
-          method: "PUT",
-          headers,
-          body: JSON.stringify({ expectedRev, board }),
+        res = await call("PUT", `/api/boards/${board.id}`, { expectedRev, board });
+      } else if (sub === "new") {
+        const source = readFileSync(resolve(io.cwd, need("a module file", pos[2])), "utf8");
+        const rev = str("expected-rev");
+        res = await call("POST", "/api/modules", {
+          source,
+          expectedRev: rev === undefined ? undefined : Number(rev),
         });
+      } else if (sub === "check") {
+        res = await call(
+          "POST",
+          `/api/modules/${encodeURIComponent(need("a module id", pos[2]))}/check`,
+        );
+      } else if (sub === "list") {
+        res = await call("GET", "/api/modules");
+      } else {
+        io.err(`${USAGE}\n`);
+        return EXIT.validation;
       }
-      const body = (await res.json()) as Record<string, unknown>;
-      const text = json ? JSON.stringify(body) : JSON.stringify(body, null, 2);
+      const text = json ? JSON.stringify(res.body) : JSON.stringify(res.body, null, 2);
       if (res.ok) {
         io.out(`${text}\n`);
         return EXIT.ok;
@@ -168,7 +271,7 @@ export async function runCli(argv: string[], io: Io): Promise<number> {
       io.err(`${text}\n`);
       if (res.status === 409) return EXIT.staleRev;
       if (res.status === 422)
-        return body.error === "module_failure" ? EXIT.module : EXIT.validation;
+        return res.body.error === "module_failure" ? EXIT.module : EXIT.validation;
       return EXIT.error;
     }
 
@@ -176,6 +279,6 @@ export async function runCli(argv: string[], io: Io): Promise<number> {
     return cmd ? EXIT.validation : EXIT.ok;
   } catch (e) {
     io.err(`${e instanceof Error ? e.message : String(e)}\n`);
-    return exitCodeFor(e);
+    return (e as { exit?: number }).exit ?? exitCodeFor(e);
   }
 }

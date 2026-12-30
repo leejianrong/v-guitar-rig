@@ -1,0 +1,3 @@
+# WASM SIMD is in every browser the rig supports and in Node; the NAM convolutions are about 4x faster with it.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
