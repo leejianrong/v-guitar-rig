@@ -1,6 +1,6 @@
 /** Thin TypeScript wrapper over the rig-core C ABI. Used by the AudioWorklet and by Node (ADR-0001). */
 
-interface RigExports {
+export interface RigExports {
   memory: WebAssembly.Memory;
   rig_alloc(len: number): number;
   rig_free(ptr: number, len: number): void;
@@ -12,10 +12,24 @@ interface RigExports {
   rig_nam_load(header: number, headerLen: number, weights: number, weightsLen: number): number;
   rig_nam_process(nam: number, input: number, output: number, n: number): void;
   rig_nam_destroy(nam: number): void;
+  rig_block_frames(): number;
+  rig_chain_new(sampleRate: number): number;
+  rig_chain_set_board(chain: number, ptr: number, len: number): number;
+  rig_chain_set_param(
+    chain: number,
+    slot: number,
+    slotLen: number,
+    param: number,
+    paramLen: number,
+    value: number,
+  ): number;
+  rig_chain_process(chain: number, input: number, output: number): void;
+  rig_chain_fault_count(chain: number): number;
+  rig_chain_destroy(chain: number): void;
 }
 
 // AudioWorkletGlobalScope has no TextEncoder/TextDecoder, so encode UTF-8 by hand.
-function utf8Encode(s: string): Uint8Array {
+export function utf8Encode(s: string): Uint8Array {
   const out: number[] = [];
   for (const ch of s) {
     const c = ch.codePointAt(0) ?? 0;
@@ -138,7 +152,7 @@ export class RigNam {
   }
 }
 
-function lastError(x: RigExports): string {
+export function lastError(x: RigExports): string {
   const n = x.rig_error_len();
   const p = x.rig_alloc(n);
   x.rig_error_copy(p);
