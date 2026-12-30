@@ -3,6 +3,7 @@
 
 pub mod amp;
 pub mod biquad;
+pub mod board;
 pub mod cab;
 pub mod capture;
 pub mod chain;

@@ -8,5 +8,6 @@ version.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[dev-dependencies]
+[dependencies]
+# Board files and presets are JSON; the C ABI takes a board as text (ADR-0012).
 serde_json = "1"

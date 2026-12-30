@@ -1,6 +1,9 @@
 //! C ABI for hosts (AudioWorklet, Node). No wasm-bindgen: hosts allocate buffers in
 //! linear memory with `rig_alloc` and pass pointers.
 
+use crate::board::parse_slots;
+use crate::chain::{Chain, BLOCK};
+use crate::modules::registry;
 use crate::solver::Circuit;
 use std::sync::Mutex;
 
@@ -122,4 +125,81 @@ pub unsafe extern "C" fn rig_nam_process(
 #[no_mangle]
 pub unsafe extern "C" fn rig_nam_destroy(n: *mut Wavenet) {
     drop(Box::from_raw(n));
+}
+
+/// The frames per block `rig_chain_process` takes.
+#[no_mangle]
+pub extern "C" fn rig_block_frames() -> usize {
+    BLOCK
+}
+
+/// A board engine with every built-in module (ADR-0012). It starts empty; see `rig_chain_set_board`.
+#[no_mangle]
+pub extern "C" fn rig_chain_new(sample_rate: f64) -> *mut Chain {
+    Box::into_raw(Box::new(Chain::new(sample_rate, registry())))
+}
+
+/// Replace the board with a JSON list of slots. Returns 1, or 0 with the reason in `rig_error_*`.
+///
+/// # Safety
+/// `c` from `rig_chain_new`; `ptr..ptr+len` readable UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_set_board(c: *mut Chain, ptr: *const u8, len: usize) -> i32 {
+    let text = String::from_utf8_lossy(std::slice::from_raw_parts(ptr, len));
+    match parse_slots(&text) {
+        Ok(slots) => {
+            (*c).set_slots(&slots);
+            1
+        }
+        Err(e) => {
+            *LAST_ERROR.lock().unwrap() = e;
+            0
+        }
+    }
+}
+
+/// Move one knob of a live slot. Returns 1, or 0 when the slot or knob does not exist.
+///
+/// # Safety
+/// `c` from `rig_chain_new`; both names readable UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_set_param(
+    c: *mut Chain,
+    slot: *const u8,
+    slot_len: usize,
+    param: *const u8,
+    param_len: usize,
+    value: f64,
+) -> i32 {
+    let slot = std::str::from_utf8(std::slice::from_raw_parts(slot, slot_len)).unwrap_or("");
+    let param = std::str::from_utf8(std::slice::from_raw_parts(param, param_len)).unwrap_or("");
+    (*c).set_param(slot, param, value) as i32
+}
+
+/// Process one block of `rig_block_frames()` frames.
+///
+/// # Safety
+/// `c` from `rig_chain_new`; `input` and `output` valid for `rig_block_frames()` f32s.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_process(c: *mut Chain, input: *const f32, output: *mut f32) {
+    (*c).process(
+        std::slice::from_raw_parts(input, BLOCK),
+        std::slice::from_raw_parts_mut(output, BLOCK),
+    );
+}
+
+/// How many modules have failed to build or gone non-finite since the board was set.
+///
+/// # Safety
+/// `c` from `rig_chain_new`.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_fault_count(c: *const Chain) -> usize {
+    (*c).faults.len()
+}
+
+/// # Safety
+/// `c` from `rig_chain_new`, not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_destroy(c: *mut Chain) {
+    drop(Box::from_raw(c));
 }
