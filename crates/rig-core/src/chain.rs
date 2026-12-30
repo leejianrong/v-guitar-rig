@@ -125,6 +125,8 @@ enum Fade {
 
 pub struct Chain {
     pub faults: Vec<Fault>,
+    /// The signal entering the board, then after each slot: `slots.len() + 1` blocks, for scopes.
+    pub taps: Vec<[f32; BLOCK]>,
     sample_rate: f64,
     registry: Vec<ModuleDef>,
     slots: Vec<Slot>,
@@ -144,6 +146,7 @@ impl Chain {
     pub fn new(sample_rate: f64, registry: Vec<ModuleDef>) -> Self {
         Self {
             faults: Vec::new(),
+            taps: vec![[0.0; BLOCK]],
             sample_rate,
             registry,
             slots: Vec::new(),
@@ -246,6 +249,7 @@ impl Chain {
                 Err(message) => self.fault(&s.id, message),
             }
         }
+        self.taps.resize(next.len() + 1, [0.0; BLOCK]);
         self.slots = next;
         self.retarget();
     }
@@ -265,31 +269,38 @@ impl Chain {
         self.blocks += 1;
         let alpha = self.alpha;
         self.a.copy_from_slice(input);
+        self.taps[0] = self.a;
         for k in 0..self.slots.len() {
-            let slot = &self.slots[k];
-            if slot.bypass || self.faulted.contains(&slot.id) {
-                continue;
-            }
-            let Some(i) = self.inst.get_mut(&slot.id) else {
-                continue;
-            };
-            for (c, t) in i.cur.iter_mut().zip(&i.target) {
-                *c = if (t - *c).abs() < 1e-9 {
-                    *t
-                } else {
-                    *c + (t - *c) * alpha
-                };
-            }
-            i.proc.process(&self.a, &mut self.b, &i.cur);
-            if self.b.iter().all(|v| v.is_finite()) {
-                std::mem::swap(&mut self.a, &mut self.b);
-            } else {
-                let id = slot.id.clone();
-                self.fault(&id, "module produced NaN or Infinity".to_string());
-            }
+            self.run_slot(k, alpha);
+            self.taps[k + 1] = self.a;
         }
         output.copy_from_slice(&self.a);
         self.fade(output);
+    }
+
+    /// Run slot `k` on `self.a` in place; a bypassed, faulted or missing slot leaves the signal alone.
+    fn run_slot(&mut self, k: usize, alpha: f64) {
+        let slot = &self.slots[k];
+        if slot.bypass || self.faulted.contains(&slot.id) {
+            return;
+        }
+        let Some(i) = self.inst.get_mut(&slot.id) else {
+            return;
+        };
+        for (c, t) in i.cur.iter_mut().zip(&i.target) {
+            *c = if (t - *c).abs() < 1e-9 {
+                *t
+            } else {
+                *c + (t - *c) * alpha
+            };
+        }
+        i.proc.process(&self.a, &mut self.b, &i.cur);
+        if self.b.iter().all(|v| v.is_finite()) {
+            std::mem::swap(&mut self.a, &mut self.b);
+        } else {
+            let id = slot.id.clone();
+            self.fault(&id, "module produced NaN or Infinity".to_string());
+        }
     }
 
     /// Click-free structural change: ramp to silence, swap the chain, ramp back up.

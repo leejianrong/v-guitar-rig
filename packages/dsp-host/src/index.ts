@@ -15,4 +15,5 @@ export * from "./presets";
 export * from "./probe";
 export * from "./render";
 export * from "./riffs";
+export * from "./rust-chain";
 export { wahHz } from "./wah";
