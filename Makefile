@@ -33,7 +33,9 @@ test-unit: ## No-infra tests (Rust + TS)
 	cargo test --workspace
 	pnpm test
 
-test-integration: wasm ## Integration tests: WASM core in Node
+test-integration: wasm ## Integration tests: WASM core in Node, diffed against the native render
+	mkdir -p target/native-renders
+	RIG_NATIVE_RENDERS=$(CURDIR)/target/native-renders cargo test -p rig-core --test preset_parity
 	pnpm -r --if-present test:int
 
 test-e2e: wasm ## Headless Chromium: live clipper + browser/Node parity (needs: pnpm --filter @rig/web exec playwright install chromium)

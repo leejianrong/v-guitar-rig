@@ -44,6 +44,23 @@ describe("the Rust Chain in WASM (ADR-0012)", () => {
     });
   }
 
+  for (const p of presets) {
+    it(`renders ${p.id} like the native engine`, () => {
+      const dir = new URL("../../../target/native-renders/", import.meta.url);
+      const b = readFileSync(new URL(`${p.id}.f32`, dir)); // written by `make test-integration`
+      const native = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
+      const chain = new RigChain(instance(), 48000);
+      chain.setSlots(p.slots);
+      const got = render(chain, f32s("input.f32"));
+      expect(got.length).toBe(native.length);
+      let worst = 0;
+      for (let i = 0; i < got.length; i++)
+        worst = Math.max(worst, Math.abs((got[i] ?? 0) - (native[i] ?? 0)));
+      expect(worst).toBeLessThan(1e-5);
+      chain.destroy();
+    });
+  }
+
   it("turning a level knob down makes the output quieter", () => {
     const chain = new RigChain(instance(), 48000);
     const board = presets.find((p) => p.id === "glass-clean")?.slots ?? [];
