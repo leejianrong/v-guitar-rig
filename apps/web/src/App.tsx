@@ -1,7 +1,16 @@
 import type { Fault } from "@rig/dsp-host";
 import type { Riff } from "@rig/shared";
 import { useEffect, useRef, useState } from "react";
-import { benchmarkHeadroom, loadWasm, Rig, type Source } from "./audio";
+import {
+  benchmarkHeadroom,
+  benchmarkSlot,
+  engine,
+  type GuitarInput,
+  listInputs,
+  loadWasm,
+  Rig,
+  type Source,
+} from "./audio";
 import { useBoard } from "./board-state";
 import {
   matchesPreset,
@@ -14,12 +23,19 @@ import {
 } from "./catalog";
 import { FrameCounter } from "./frames";
 import { renderOffline } from "./offline";
+import { AmpSwitch } from "./ui/AmpSwitch";
 import { Board, tapLabel } from "./ui/Board";
+import { InputTrim } from "./ui/InputTrim";
 import { Inspector, pairLevels } from "./ui/Inspector";
 import { Library } from "./ui/Library";
 import { Meter } from "./ui/Meter";
+import { MidiKeys } from "./ui/MidiKeys";
 import { RiffEditor } from "./ui/RiffEditor";
 import { levelAt, Scope } from "./ui/Scope";
+
+/** A capture must render at least this many times faster than real time here, or it is not switched in. */
+const CAPTURE_MIN_RT = 2;
+const AMP_MODULES = new Set(["preamp@1", "poweramp@1", "amp@1"]);
 
 export function App() {
   const { board, link, notice, changeTick, dismissNotice, edit } = useBoard();
@@ -31,6 +47,11 @@ export function App() {
   const [source, setSource] = useState<Source>("tone");
   const [draft, setDraft] = useState<Riff | undefined>(undefined); // the riff being edited, saved or not
   const [file, setFile] = useState<File | null>(null);
+  const [inputs, setInputs] = useState<{ id: string; label: string }[]>([]);
+  const [deviceId, setDeviceId] = useState(() => localStorage.getItem("rig.input.device") ?? "");
+  const [channel, setChannel] = useState<GuitarInput["channel"]>(
+    () => (localStorage.getItem("rig.input.channel") as GuitarInput["channel"]) ?? "sum",
+  );
   const [playing, setPlaying] = useState(false);
   const [repeat, setRepeat] = useState(true); // the riff loops
   const [level, setLevel] = useState(0.9);
@@ -39,6 +60,8 @@ export function App() {
   const [faults, setFaults] = useState<Fault[]>([]);
   const [status, setStatus] = useState("Idle");
   const [headroom, setHeadroom] = useState<number | null>(null);
+  const [captureNotice, setCaptureNotice] = useState<string | null>(null);
+  const captureSpeed = useRef(new Map<string, number>()); // module id -> times real time, measured once
   const [perf, setPerf] = useState<{ fps: number; underruns: number | null }>({
     fps: 0,
     underruns: 0,
@@ -54,6 +77,38 @@ export function App() {
   // modules before slots, so a board that uses a stored module finds it compiled
   useEffect(() => rig?.setModules(sources), [rig, sources]);
   useEffect(() => rig?.setSlots(slots), [rig, slots]);
+  // A capture costs far more than a pedal. Measure it before it plays and, if this machine cannot spare
+  // the time, hand the job back to the modelled amp (ADR-0009).
+  useEffect(() => {
+    const live = slots.find((s) => !s.bypass && catalog[s.module]?.sampleRate !== undefined);
+    if (!rig || !live) return;
+    let cancelled = false;
+    (async () => {
+      let speed = captureSpeed.current.get(live.module);
+      if (speed === undefined) {
+        speed = await benchmarkSlot(live.module, 60, 2);
+        captureSpeed.current.set(live.module, speed);
+      }
+      const need = window.__rigCaptureMinRt ?? CAPTURE_MIN_RT;
+      if (cancelled || speed >= need) return;
+      const modelled = slots.some((s) => AMP_MODULES.has(s.module));
+      edit((all) =>
+        all.map((s) =>
+          s.id === live.id
+            ? { ...s, bypass: true }
+            : AMP_MODULES.has(s.module)
+              ? { ...s, bypass: false }
+              : s,
+        ),
+      );
+      setCaptureNotice(
+        `${catalog[live.module]?.name ?? "The capture"} needs ${need.toFixed(1)}x real time and this machine manages ${speed.toFixed(1)}x, so it is off${modelled ? " and the modelled amp is back on" : ""}.`,
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rig, slots, catalog, edit]);
   useEffect(() => rig?.selectTap(tapAt), [rig, tapAt]);
   const inspected = slots.findIndex((s) => s.id === selectedId);
   useEffect(() => rig?.inspect(inspected), [rig, inspected]);
@@ -105,11 +160,22 @@ export function App() {
       Array.from(await renderOffline(await loadWasm(), s, Float32Array.from(clip)));
   }, []);
 
+  // device names are hidden until the page has had microphone permission, so ask when Guitar is chosen
+  useEffect(() => {
+    if (source !== "guitar" || rig) return;
+    listInputs()
+      .then(setInputs)
+      .catch((e) => setStatus(`No audio input: ${e instanceof Error ? e.message : String(e)}`));
+  }, [source, rig]);
+
   async function start() {
     if (source === "file" && !file) return setStatus("Choose an audio file first");
     setStatus("Starting audio...");
     try {
-      const r = await Rig.start(source, slots, sources, level, volume, file ?? undefined);
+      const r = await Rig.start(source, slots, sources, level, volume, file ?? undefined, {
+        deviceId: deviceId || undefined,
+        channel,
+      });
       setRig(r);
       setPlaying(source === "riff");
       setStatus("Running");
@@ -147,8 +213,47 @@ export function App() {
             <option value="guitar">Guitar input</option>
             <option value="riff">Virtual guitar (riff)</option>
             <option value="file">Audio file</option>
+            <option value="keys">Keyboard (MIDI)</option>
           </select>
         </label>
+        {source === "guitar" && (
+          <>
+            <label>
+              Input device
+              <select
+                value={deviceId}
+                disabled={!!rig}
+                onChange={(e) => {
+                  setDeviceId(e.target.value);
+                  localStorage.setItem("rig.input.device", e.target.value);
+                }}
+              >
+                <option value="">System default</option>
+                {inputs.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Channel
+              <select
+                value={channel}
+                disabled={!!rig}
+                onChange={(e) => {
+                  setChannel(e.target.value as GuitarInput["channel"]);
+                  localStorage.setItem("rig.input.channel", e.target.value);
+                }}
+              >
+                <option value="sum">Both (mono mix)</option>
+                <option value="left">Input 1 (left)</option>
+                <option value="right">Input 2 (right)</option>
+              </select>
+            </label>
+          </>
+        )}
+        {source === "keys" && <MidiKeys rig={rig} />}
         {source === "file" && (
           <label>
             File
@@ -171,6 +276,8 @@ export function App() {
             onChange={(e) => setLevel(Number(e.target.value))}
           />
         </label>
+        {(source === "guitar" || source === "file") && <InputTrim rig={rig} />}
+        <AmpSwitch slots={slots} edit={edit} />
         <label>
           Output volume
           <input
@@ -203,6 +310,14 @@ export function App() {
         </output>
       )}
 
+      {captureNotice && (
+        <output className="notice" data-testid="capture-notice">
+          {captureNotice}{" "}
+          <button type="button" onClick={() => setCaptureNotice(null)}>
+            Dismiss
+          </button>
+        </output>
+      )}
       {notice && (
         <output className="notice">
           {notice}{" "}
@@ -281,6 +396,8 @@ export function App() {
               Measure
             </button>
           </dd>
+          <dt>Engine</dt>
+          <dd data-testid="engine">{engine === "rust" ? "Rust (WASM)" : "TypeScript"}</dd>
           <dt>CPU headroom</dt>
           <dd>{headroom ? `${headroom.toFixed(1)}x real time` : "-"}</dd>
           <dt>Frame rate</dt>
@@ -304,6 +421,8 @@ export function App() {
 
 declare global {
   interface Window {
+    /** Test hook: the speed a capture must reach, in times real time. */
+    __rigCaptureMinRt?: number;
     __rigStats?: () => { fps: number; underruns: number | null };
     __rigOffline?: (clip: number[], slots: import("@rig/shared").Slot[]) => Promise<number[]>;
     __rig?: {

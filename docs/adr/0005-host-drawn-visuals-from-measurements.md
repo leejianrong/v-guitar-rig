@@ -14,10 +14,10 @@ The host produces visuals for any module, with no module code involved: live wav
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
+| Option                             | Why not                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
 | Modules ship their own canvas code | Second sandbox needed (iframe or worker); security cost before the core is proven |
-| Static pedal artwork only | Does not meet "interesting real-time visuals" |
+| Static pedal artwork only          | Does not meet "interesting real-time visuals"                                     |
 
 ## Consequences
 

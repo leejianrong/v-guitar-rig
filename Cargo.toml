@@ -12,3 +12,7 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# The preset parity test runs thirteen full boards, one of them a neural capture; unoptimised that takes 20 s.
+[profile.test]
+opt-level = 2

@@ -1,0 +1,225 @@
+{
+  "sampleRate": 48000,
+  "blocks": 60,
+  "cases": [
+    {
+      "name": "gain-glide",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 1
+              }
+            }
+          ]
+        },
+        {
+          "block": 20,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bypass-toggle",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            },
+            {
+              "id": "b",
+              "module": "lp@1",
+              "bypass": false,
+              "params": {
+                "a": 0.2
+              }
+            }
+          ]
+        },
+        {
+          "block": 20,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            },
+            {
+              "id": "b",
+              "module": "lp@1",
+              "bypass": true,
+              "params": {
+                "a": 0.2
+              }
+            }
+          ]
+        },
+        {
+          "block": 40,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            },
+            {
+              "id": "b",
+              "module": "lp@1",
+              "bypass": false,
+              "params": {
+                "a": 0.2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reorder",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            },
+            {
+              "id": "b",
+              "module": "lp@1",
+              "bypass": false,
+              "params": {
+                "a": 0.05
+              }
+            }
+          ]
+        },
+        {
+          "block": 20,
+          "slots": [
+            {
+              "id": "b",
+              "module": "lp@1",
+              "bypass": false,
+              "params": {
+                "a": 0.05
+              }
+            },
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swap-module",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 2
+              }
+            }
+          ]
+        },
+        {
+          "block": 25,
+          "slots": [
+            {
+              "id": "a",
+              "module": "lp@1",
+              "bypass": false,
+              "params": {
+                "a": 0.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unknown-module",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "x",
+              "module": "nope@1",
+              "bypass": false,
+              "params": {}
+            },
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 0.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "out-of-range-param",
+      "events": [
+        {
+          "block": 0,
+          "slots": [
+            {
+              "id": "a",
+              "module": "gain@1",
+              "bypass": false,
+              "params": {
+                "g": 99
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

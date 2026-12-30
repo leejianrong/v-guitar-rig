@@ -1,0 +1,356 @@
+{
+  "sampleRate": 48000,
+  "blocks": 188,
+  "cases": [
+    {
+      "name": "noise-gate-default",
+      "module": "noise-gate@1",
+      "params": {}
+    },
+    {
+      "name": "noise-gate-tight",
+      "module": "noise-gate@1",
+      "params": {
+        "threshold": -30,
+        "release": 300
+      }
+    },
+    {
+      "name": "delay-default",
+      "module": "delay@1",
+      "params": {}
+    },
+    {
+      "name": "delay-short-regen",
+      "module": "delay@1",
+      "params": {
+        "time": 20,
+        "feedback": 0.95,
+        "mix": 1
+      }
+    },
+    {
+      "name": "delay-long",
+      "module": "delay@1",
+      "params": {
+        "time": 100,
+        "feedback": 0.7,
+        "mix": 0.6
+      }
+    },
+    {
+      "name": "chorus-default",
+      "module": "chorus@1",
+      "params": {}
+    },
+    {
+      "name": "chorus-wide",
+      "module": "chorus@1",
+      "params": {
+        "rate": 5,
+        "depth": 1,
+        "mix": 1
+      }
+    },
+    {
+      "name": "reverb-default",
+      "module": "reverb@1",
+      "params": {}
+    },
+    {
+      "name": "reverb-large",
+      "module": "reverb@1",
+      "params": {
+        "size": 1,
+        "mix": 1
+      }
+    },
+    {
+      "name": "reverb-small",
+      "module": "reverb@1",
+      "params": {
+        "size": 0,
+        "mix": 0.5
+      }
+    },
+    {
+      "name": "biquad-low",
+      "module": "bq@1",
+      "params": {
+        "kind": 0,
+        "hz": 1200,
+        "gain": 6,
+        "q": 0.9
+      }
+    },
+    {
+      "name": "biquad-high",
+      "module": "bq@1",
+      "params": {
+        "kind": 1,
+        "hz": 1200,
+        "gain": 6,
+        "q": 0.9
+      }
+    },
+    {
+      "name": "biquad-peak",
+      "module": "bq@1",
+      "params": {
+        "kind": 2,
+        "hz": 1200,
+        "gain": 6,
+        "q": 0.9
+      }
+    },
+    {
+      "name": "biquad-lp",
+      "module": "bq@1",
+      "params": {
+        "kind": 3,
+        "hz": 1200,
+        "gain": 6,
+        "q": 0.9
+      }
+    },
+    {
+      "name": "biquad-hp",
+      "module": "bq@1",
+      "params": {
+        "kind": 4,
+        "hz": 1200,
+        "gain": 6,
+        "q": 0.9
+      }
+    },
+    {
+      "name": "overdrive-default",
+      "module": "overdrive@1",
+      "params": {}
+    },
+    {
+      "name": "overdrive-hot",
+      "module": "overdrive@1",
+      "params": {
+        "drive": 40,
+        "tone": 8000,
+        "level": 1.5
+      }
+    },
+    {
+      "name": "overdrive-dark",
+      "module": "overdrive@1",
+      "params": {
+        "drive": 1,
+        "tone": 800,
+        "level": 0.2
+      }
+    },
+    {
+      "name": "fuzz-default",
+      "module": "fuzz@1",
+      "params": {}
+    },
+    {
+      "name": "fuzz-max",
+      "module": "fuzz@1",
+      "params": {
+        "fuzz": 100,
+        "level": 1
+      }
+    },
+    {
+      "name": "diode-clipper-default",
+      "module": "diode-clipper@1",
+      "params": {},
+      "core": true
+    },
+    {
+      "name": "diode-clipper-hot",
+      "module": "diode-clipper@1",
+      "params": {
+        "drive": 24,
+        "level": 2
+      },
+      "core": true
+    },
+    {
+      "name": "diode-clipper-quiet",
+      "module": "diode-clipper@1",
+      "params": {
+        "drive": -12,
+        "level": 0.5
+      },
+      "core": true
+    },
+    {
+      "name": "preamp-default",
+      "module": "preamp@1",
+      "params": {}
+    },
+    {
+      "name": "preamp-hot",
+      "module": "preamp@1",
+      "params": {
+        "gain": 80,
+        "bass": 1,
+        "mid": 0,
+        "treble": 1
+      }
+    },
+    {
+      "name": "preamp-clean",
+      "module": "preamp@1",
+      "params": {
+        "gain": 1,
+        "bass": 0,
+        "mid": 1,
+        "treble": 0
+      }
+    },
+    {
+      "name": "poweramp-default",
+      "module": "poweramp@1",
+      "params": {}
+    },
+    {
+      "name": "poweramp-sag",
+      "module": "poweramp@1",
+      "params": {
+        "sag": 1,
+        "master": 1.5
+      }
+    },
+    {
+      "name": "amp-default",
+      "module": "amp@1",
+      "params": {}
+    },
+    {
+      "name": "amp-lead",
+      "module": "amp@1",
+      "params": {
+        "gain": 40,
+        "bass": 0.8,
+        "mid": 0.3,
+        "treble": 0.7,
+        "sag": 0.8,
+        "master": 1
+      }
+    },
+    {
+      "name": "wah-default",
+      "module": "wah@1",
+      "params": {}
+    },
+    {
+      "name": "wah-heel",
+      "module": "wah@1",
+      "params": {
+        "pedal": 0,
+        "resonance": 12
+      }
+    },
+    {
+      "name": "wah-auto",
+      "module": "wah@1",
+      "params": {
+        "pedal": 0.5,
+        "auto": 4
+      }
+    },
+    {
+      "name": "loop-delay-between-preamp-and-poweramp",
+      "module": "",
+      "params": {},
+      "chain": [
+        {
+          "module": "preamp@1",
+          "params": {
+            "gain": 20
+          }
+        },
+        {
+          "module": "delay@1",
+          "params": {
+            "time": 60,
+            "feedback": 0.5,
+            "mix": 0.5
+          }
+        },
+        {
+          "module": "poweramp@1",
+          "params": {
+            "sag": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "name": "loop-full-rig",
+      "module": "",
+      "params": {},
+      "chain": [
+        {
+          "module": "wah@1",
+          "params": {
+            "auto": 3
+          }
+        },
+        {
+          "module": "overdrive@1",
+          "params": {}
+        },
+        {
+          "module": "amp@1",
+          "params": {
+            "gain": 30
+          }
+        },
+        {
+          "module": "chorus@1",
+          "params": {}
+        },
+        {
+          "module": "reverb@1",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "name": "cab-default",
+      "module": "cab@1",
+      "params": {}
+    },
+    {
+      "name": "cab-bright-quiet",
+      "module": "cab@1",
+      "params": {
+        "cab": 3,
+        "level": 0.5
+      }
+    },
+    {
+      "name": "cab-switch-midstream",
+      "module": "cab@1",
+      "params": {
+        "cab": 0,
+        "level": 1.2
+      },
+      "events": [
+        {
+          "block": 60,
+          "params": {
+            "cab": 2
+          }
+        },
+        {
+          "block": 130,
+          "params": {
+            "cab": 3
+          }
+        }
+      ]
+    }
+  ]
+}

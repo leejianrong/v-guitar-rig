@@ -16,10 +16,10 @@ Prompts like "sound like David Gilmour" or "make it spacier and dreamier" must b
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Always generate new modules | Slow, unsafe, wastes the shipped library |
-| Agent tunes by guessing blind | No feedback means no convergence |
+| Option                         | Why not                                          |
+| ------------------------------ | ------------------------------------------------ |
+| Always generate new modules    | Slow, unsafe, wastes the shipped library         |
+| Agent tunes by guessing blind  | No feedback means no convergence                 |
 | Reference-audio matching in M1 | Needs stem separation and an optimiser; deferred |
 
 ## Consequences

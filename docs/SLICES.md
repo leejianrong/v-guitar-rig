@@ -200,13 +200,13 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 
 ## V7: NAM amp preset
 
-**Delivers:** R4, R0 (realism)
+**Delivers:** R4, R0 (realism). Decisions in ADR-0009. Done, with a stand-in capture.
 
 **Build plan**
 
-1. Integrate the NAM WASM runtime as a Capture module kind.
-2. Package one licence-cleared capture; add it to a shipped preset.
-3. Runtime CPU budget check and fallback to the behavioral amp if over budget.
+1. Run NAM WaveNet inference in `rig-core` (a Rust port, not the C++ runtime) as a Capture module kind.
+2. Package one licence-cleared capture (the MIT stand-in from the NAM core's examples); add it to a shipped preset with an Amp switch. A real amp capture needs the owner's gear (VGR-50).
+3. CPU budget check before a capture is switched in, and fallback to the behavioral amp if over budget.
 
 **Demo:** Switch a preset between the behavioral amp and the NAM capture and hear and see the difference in spectrogram.
 
@@ -253,6 +253,113 @@ Stories are on Pandan board VGR, epic VGR-E4 (25 points).
 #### Unit
 
 - Synth tuning within 0.4 cents; the EBU reference reads -23.0 LUFS; preamp plus power amp match `amp@1` to 1e-5; tab parse and format round-trip.
+
+## V9: Live instruments: real guitar and MIDI keyboard
+
+**Delivers:** play a real electric guitar through an audio interface, and a USB MIDI keyboard as an electric piano, into the same board.
+
+**Build plan**
+
+1. Input device and channel picker for the Guitar source (a Focusrite's Hi-Z jacks are channels 1 and 2); input trim and a clip light.
+2. Web MIDI keyboard source: note on/off, sustain, all-notes-off, unplug handling.
+3. Polyphonic electric piano voice (8 voices, tine and pickup), shared by the worklet and Node, with an offline event-list render.
+4. Hardware check on Ubuntu with the Focusrite (`docs/hardware-checks.md`, manual).
+
+**Demo:** plug in a guitar and a keyboard, pick each as the source, and hear them through the same amp.
+
+### Test plan
+
+- **End-to-end:** a fake stereo input plays only the chosen channel; a fake MIDI port plays notes through the board and unplugging stops them.
+- **Unit:** each key within 1 cent; eight notes stay under full scale; trim of +6 dB doubles the peak.
+
+## V10: Release tarball (ADR-0010, standalone first)
+
+**Delivers:** a download that runs the whole rig with only Node installed.
+
+**Build plan**
+
+1. `make dist` bundles the daemon (`rig.mjs`, `sandbox.mjs`), the web UI, `rig_core.wasm`, a launcher and `INSTALL.md` into `dist/rig-<version>-<os>-<arch>.tar.gz` with a checksum.
+2. `make dist-smoke` extracts it, starts it and exercises it.
+3. `docs/install.md`: start, files, guitar and MIDI setup, PipeWire latency tip, troubleshooting.
+
+**Demo:** extract the tarball on a machine with Node 24, run `./rig`, open the printed address and play.
+
+### Test plan
+
+- **Smoke (`make dist-smoke`, not in `make check`):** the UI is served, an authenticated API call works and an unauthenticated one gets 401, `INSTALL.md` is in the tarball, and the documented `render` and `--help` commands run from the extracted folder with no environment set.
+- Publishing the tarball from CI on a version tag is VGR-53 and needs a workflow edit.
+
+## V11: Native plugin (ADR-0010 option B, ADR-0011)
+
+**Delivers:** the rig as a CLAP and a VST3 effect, so DAW users can load it.
+
+**Build plan**
+
+1. `crates/rig-core` ports the `Chain` and every module, amp, cab and the NAM capture to Rust (the same engine for WASM and native, no browser or OS calls).
+2. `plugins/rig-plugin` (own workspace): one crate, a shared parameter table, thirteen presets, input and output level and five trims, a 128-frame latency, and a crossfade on preset change. CLAP through nih-plug (ISC); VST3 through the `vst3` crate (MIT or Apache-2.0), never nih-plug's GPL-flagged binding. An optional egui window (`--features editor`) for CLAP.
+3. `make plugin` builds `dist/rig-plugin.clap` and `dist/rig-plugin.vst3/`; `make test-plugin` and `make plugin-shot` check them.
+
+**Demo:** load the plugin in a host, pick a preset and play a guitar track through it.
+
+### Test plan
+
+- **Parity:** golden files from the TypeScript `Chain` (`packages/dsp-host/test-data`) are checked by both sides at 1e-6 (modules) and 1e-5 (the 13 shipped presets); a change to a TypeScript module or preset fails until the Rust side matches.
+- **Real time:** `Chain::process` and the plugin's audio path allocate nothing (counting allocator).
+- **Host-style:** the plugin renders the golden after exactly its latency at any buffer size, channels are independent, a preset swap makes no click, automation and state round-trip through the VST3 COM interfaces, and no dependency is GPL-only.
+- **Manual:** loading in a real DAW and running the validators (`docs/hardware-checks.md`, VGR-63 and VGR-64).
+
+## V12: Native engine and CLI (ADR-0012)
+
+**Delivers:** playable latency. A native Rust process owns the audio device; a CLI and the browser UI are clients.
+
+**Build plan**
+
+1. Measure `rig-standalone` on the interface at quantum 64 against the browser (the gate in ADR-0012).
+2. `rig-engine`: audio thread (`cpal`, JACK on Linux) running `rig-core`, a control thread, a lock-free parameter queue, device and preset selection.
+3. `rig` CLI: `play`, `list`, `set`, `measure` (loopback latency), `render`.
+4. A local socket protocol: control messages in, binary tap frames out; the browser UI connects as a client.
+
+**Demo:** plug in the guitar, run `rig play --preset "Stack Rock"`, and play with the loopback figure printed by `rig measure`.
+
+### Test plan
+
+- **Real time:** the audio callback allocates and locks nothing (counting allocator and a lock-free queue test).
+- **Parity:** the engine renders the same goldens as the plugin.
+- **Manual:** latency and dropouts on the interface (`docs/hardware-checks.md`).
+
+## V13: The Rust chain in the browser
+
+**Delivers:** the hosted playground with sample tracks, running the same Rust code as native, so the TypeScript engine can be archived.
+
+**Build plan**
+
+1. WASM exports for the chain: create from a preset, set a param, process a block.
+2. The AudioWorklet drives the Rust chain; a switch keeps the TypeScript one until parity.
+3. A native-versus-WASM golden check at a tolerance of about 1e-5 for all thirteen presets.
+
+**Demo:** open the page with no instrument, pick a sample track and a preset, and hear it.
+
+## V14: Rust module SDK (WASM)
+
+**Delivers:** new pedals written in Rust by an agent or by hand, sandboxed.
+
+**Build plan**
+
+1. A declarative graph format over existing Rust blocks (tier 1).
+2. A `Module` SDK crate compiled to `wasm32`, a loader in the engine (wasmtime spike first), hot swap with the preset crossfade (tier 2).
+3. The same `.wasm` loads in the browser worklet.
+4. An agent workflow: write, build, render, listen, adjust.
+
+## V15: Daemon into the engine, archive TypeScript
+
+**Delivers:** one Rust binary, no Node at run time, and the TypeScript engine archived.
+
+**Build plan**
+
+1. Native `rig render` replaces the TypeScript render for the agent loop.
+2. Board storage and the HTTP API and live events move into the engine, keeping ADR-0002's rules.
+3. MCP moves last.
+4. Archive the TypeScript `Chain`, modules, sandbox and daemon; goldens become Rust snapshots; update AGENTS.md.
 
 ## Later milestones (not sliced yet)
 

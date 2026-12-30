@@ -3,7 +3,11 @@ import type { Riff, Slot } from "@rig/shared";
 import wasmUrl from "../../../target/wasm32-unknown-unknown/release/rig_core.wasm?url";
 import workletUrl from "./worklet.ts?worker&url";
 
-export type Source = "tone" | "guitar" | "riff" | "file";
+/** Which board engine plays: the TypeScript chain, or the Rust one with `?engine=rust` (ADR-0012). */
+export const engine: "ts" | "rust" =
+  new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "ts";
+
+export type Source = "tone" | "guitar" | "riff" | "file" | "keys";
 
 let wasm: Promise<WebAssembly.Module> | null = null;
 export const loadWasm = () => {
@@ -11,16 +15,18 @@ export const loadWasm = () => {
   return wasm;
 };
 
-/** How many times faster than real time the diode-clipper chain renders, on this machine's main thread. */
-export async function benchmarkHeadroom(): Promise<number> {
+/**
+ * How many times faster than real time one module renders on this machine's main thread. The audio
+ * thread has no clock, so a capture's cost (V7) can only be measured here, before it is switched in.
+ */
+export async function benchmarkSlot(moduleId: string, blocks = 500, passes = 3): Promise<number> {
   const chain = new Chain(await loadWasm());
-  chain.setSlots([{ id: "b", module: "diode-clipper@1", bypass: false, params: {} }]);
+  chain.setSlots([{ id: "b", module: moduleId, bypass: false, params: {} }]);
   const inp = new Float32Array(BLOCK);
   const out = new Float32Array(BLOCK);
-  const blocks = 500;
-  // best of three: another thread or tab stealing the CPU only ever makes a pass slower
+  // best of a few: another thread or tab stealing the CPU only ever makes a pass slower
   let fastest = Number.POSITIVE_INFINITY;
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     const t0 = performance.now();
     for (let b = 0; b < blocks; b++) {
       for (let i = 0; i < BLOCK; i++)
@@ -33,6 +39,9 @@ export async function benchmarkHeadroom(): Promise<number> {
   return ((BLOCK / 48000) * 1000) / fastest;
 }
 
+/** How many times faster than real time the diode-clipper chain renders, on this machine's main thread. */
+export const benchmarkHeadroom = () => benchmarkSlot("diode-clipper@1");
+
 /** The signal going into and coming out of one pedal over the same stretch of time. */
 export interface Pair {
   slot: number;
@@ -43,6 +52,22 @@ export interface Pair {
 export interface ProbeResult {
   /** Round trip in ms, or null if no click came back. */
   ms: number | null;
+}
+
+/** Which audio input the Guitar source reads, and which of its channels. */
+export type GuitarInput = { deviceId?: string; channel: "left" | "right" | "sum" };
+
+/**
+ * The audio inputs of this machine. Browsers hide device names until the page has had microphone
+ * permission, so this asks once and lets go of the stream straight away.
+ */
+export async function listInputs(): Promise<{ id: string; label: string }[]> {
+  const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+  for (const t of probe.getTracks()) t.stop();
+  const all = await navigator.mediaDevices.enumerateDevices();
+  return all
+    .filter((d) => d.kind === "audioinput" && d.deviceId !== "communications")
+    .map((d) => ({ id: d.deviceId, label: d.label || "Audio input" }));
 }
 
 /** The live audio graph: source -> level -> worklet (the board) -> limiter -> volume -> speakers. */
@@ -62,15 +87,19 @@ export class Rig {
   private faultListeners = new Set<(f: Fault[]) => void>();
   private probeListeners = new Set<(r: ProbeResult) => void>();
   private meterListeners = new Set<(m: Loudness) => void>();
+  private keyListeners = new Set<(notes: number[]) => void>();
   private beatListeners = new Set<(b: { beat: number; ended: boolean }) => void>();
 
   private constructor(
     ctx: AudioContext,
     private readonly node: AudioWorkletNode,
     private readonly level: GainNode,
+    private readonly trim: GainNode,
+    private readonly peak: AnalyserNode,
     private readonly volume: GainNode,
     private readonly stream: MediaStream | null,
     private readonly synth: boolean,
+    private readonly keys: boolean,
   ) {
     this.ctx = ctx;
     this.sampleRate = ctx.sampleRate;
@@ -81,6 +110,7 @@ export class Rig {
       else if (m.type === "pair") for (const l of this.pairListeners) l(m);
       else if (m.type === "meter") for (const l of this.meterListeners) l(m);
       else if (m.type === "beat") for (const l of this.beatListeners) l(m);
+      else if (m.type === "keys") for (const l of this.keyListeners) l(m.notes);
       else if (m.type === "faults") for (const l of this.faultListeners) l(m.faults);
       else if (m.type === "probe-result") {
         const d = m.data as Float32Array;
@@ -99,6 +129,7 @@ export class Rig {
     level: number,
     volume: number,
     file?: File,
+    input: GuitarInput = { channel: "sum" },
   ): Promise<Rig> {
     const ctx = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     await ctx.audioWorklet.addModule(workletUrl);
@@ -112,7 +143,7 @@ export class Rig {
       node.port.onmessage = (e) => e.data.type === "ready" && resolve();
     });
     node.port.postMessage({ type: "modules", sources });
-    node.port.postMessage({ type: "init", module: await loadWasm(), slots });
+    node.port.postMessage({ type: "init", module: await loadWasm(), slots, engine });
     await ready;
 
     const gain = ctx.createGain();
@@ -123,29 +154,52 @@ export class Rig {
       // raw instrument signal: no echo cancellation, noise suppression or auto gain
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
+          deviceId: input.deviceId ? { exact: input.deviceId } : undefined,
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false,
-          channelCount: 1,
+          // an interface has several inputs; take both so one can be picked, a mic stays mono
+          channelCount: { ideal: 2 },
         },
       });
-      src = ctx.createMediaStreamSource(stream);
+      const mic = ctx.createMediaStreamSource(stream);
+      const two = (stream.getAudioTracks()[0]?.getSettings().channelCount ?? 1) > 1;
+      if (input.channel === "sum" || !two) {
+        src = mic;
+      } else {
+        // one jack of the interface only: the Hi-Z guitar input is left or right, never both
+        const split = ctx.createChannelSplitter(2);
+        mic.connect(split);
+        src = ctx.createGain();
+        split.connect(src, input.channel === "left" ? 0 : 1);
+      }
     } else if (source === "file") {
       const player = ctx.createBufferSource();
       player.buffer = await ctx.decodeAudioData(await (file as File).arrayBuffer());
       player.loop = true;
       player.start();
       src = player;
-    } else if (source === "riff") {
-      src = ctx.createGain(); // silent: the worklet plays the virtual guitar itself
+    } else if (source === "riff" || source === "keys") {
+      src = ctx.createGain(); // silent: the worklet plays the virtual guitar or the keyboard itself
     } else {
       const osc = ctx.createOscillator();
       osc.frequency.value = 110;
       osc.start();
       src = osc;
     }
-    node.port.postMessage({ type: "input", synth: source === "riff", level });
-    src.connect(gain);
+    node.port.postMessage({
+      type: "input",
+      synth: source === "riff",
+      keys: source === "keys",
+      level,
+    });
+    // trim and peak reader sit first: what clips is the signal as it reaches the board
+    const trim = ctx.createGain();
+    const peak = ctx.createAnalyser();
+    peak.fftSize = 2048; // 43 ms at 48 kHz, longer than the 33 ms between reads, so no peak is missed
+    src.connect(trim);
+    trim.connect(peak);
+    trim.connect(gain);
     gain.connect(node);
     // master limiter (ADR-0004): a hard ceiling before the speakers
     const limiter = ctx.createDynamicsCompressor();
@@ -159,7 +213,7 @@ export class Rig {
     limiter.connect(out);
     out.connect(ctx.destination);
     await ctx.resume();
-    return new Rig(ctx, node, gain, out, stream, source === "riff");
+    return new Rig(ctx, node, gain, trim, peak, out, stream, source === "riff", source === "keys");
   }
 
   /** Silence everything and release the audio device and microphone. The Rig cannot be restarted. */
@@ -186,9 +240,22 @@ export class Rig {
     this.pairListeners.add(l);
     return () => void this.pairListeners.delete(l);
   }
+  private readonly peakBuf = new Float32Array(2048);
+  /** Gain applied to the input before the board, in dB. */
+  setTrim(db: number) {
+    this.trim.gain.value = 10 ** (db / 20);
+  }
+  /** Highest absolute sample of the trimmed input over the last 43 ms, in dBFS (-120 when silent). */
+  inputPeakDb(): number {
+    const buf = this.peakBuf;
+    this.peak.getFloatTimeDomainData(buf);
+    let m = 0;
+    for (const v of buf) m = Math.max(m, Math.abs(v));
+    return m > 1e-6 ? 20 * Math.log10(m) : -120;
+  }
   setLevel(v: number) {
     this.level.gain.value = v;
-    this.node.port.postMessage({ type: "input", synth: this.synth, level: v });
+    this.node.port.postMessage({ type: "input", synth: this.synth, keys: this.keys, level: v });
   }
   /**
    * Play `riff` on the virtual guitar, or stop with null. With `keep` an edited riff replaces the one
@@ -206,6 +273,15 @@ export class Rig {
     this.node.port.postMessage({ type: "meter-reset" });
   }
   /** The virtual guitar's playhead, in beats, about 23 times a second while it plays. */
+  /** Send one MIDI message (status, data1, data2) to the keyboard voice. */
+  midi(status: number, d1: number, d2: number) {
+    this.node.port.postMessage({ type: "midi", status, d1, d2 });
+  }
+  /** The notes sounding on the keyboard, whenever they change. */
+  onKeys(l: (notes: number[]) => void) {
+    this.keyListeners.add(l);
+    return () => void this.keyListeners.delete(l);
+  }
   onBeat(l: (b: { beat: number; ended: boolean }) => void) {
     this.beatListeners.add(l);
     return () => void this.beatListeners.delete(l);

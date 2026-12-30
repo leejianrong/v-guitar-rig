@@ -1,6 +1,6 @@
 # ADR-0003: Three module kinds share one parameter schema
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: the behavioural-TypeScript kind is deprecated in favour of Rust (declarative graphs and a WASM SDK); the netlist and NAM kinds stay.
 - Date: 2026-11-03
 - Deciders: Jian
 
@@ -20,11 +20,11 @@ All kinds expose the same param schema, bypass and metadata (name, description, 
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Faust as the authoring language | Weaker LLM fluency; GPL compiler toolchain; adds a fourth language |
-| Behavioral only | Fails the build-from-real-parts goal and the realism of shipped amps |
-| Circuit only | Too slow to author and too heavy for quick vibe-coded tone changes |
+| Option                          | Why not                                                              |
+| ------------------------------- | -------------------------------------------------------------------- |
+| Faust as the authoring language | Weaker LLM fluency; GPL compiler toolchain; adds a fourth language   |
+| Behavioral only                 | Fails the build-from-real-parts goal and the realism of shipped amps |
+| Circuit only                    | Too slow to author and too heavy for quick vibe-coded tone changes   |
 
 ## Consequences
 

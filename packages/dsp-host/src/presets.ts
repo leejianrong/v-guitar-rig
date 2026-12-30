@@ -184,4 +184,16 @@ export const STARTER_PRESETS: Preset[] = [
       slot("cab@1", { cab: 3, level: 0.3 }),
     ],
   ),
+  preset(
+    "captured-amp",
+    "Captured Amp",
+    "A Neural Amp Modeler capture in place of the modelled amp, to hear the two side by side. The amp switch in the header swaps them.",
+    ["capture", "nam"],
+    [
+      slot("nam-test@1", { input: 0, level: 0 }),
+      { ...slot("preamp@1", { gain: 8, mid: 0.6 }), bypass: true },
+      { ...slot("poweramp@1"), bypass: true },
+      slot("cab@1", { cab: 1, level: 0.56 }),
+    ],
+  ),
 ];

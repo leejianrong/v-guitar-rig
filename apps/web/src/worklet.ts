@@ -3,12 +3,15 @@ import {
   BLOCK,
   Chain,
   compileModule,
+  ElectricPiano,
   type Fault,
   Framer,
   GuitarSynth,
+  Keys,
   LoudnessMeter,
   MODULES,
   type ModuleDef,
+  RigChain,
 } from "@rig/dsp-host";
 import type { Riff, Slot } from "@rig/shared";
 
@@ -16,18 +19,28 @@ const PROBE_FRAMES = 48000; // record one second after the click
 export const TAP_FRAME = 2048;
 
 type InMsg =
-  | { type: "init"; module: WebAssembly.Module; slots: Slot[] }
+  | { type: "init"; module: WebAssembly.Module; slots: Slot[]; engine: "ts" | "rust" }
   | { type: "slots"; slots: Slot[] }
   | { type: "modules"; sources: string[] }
   | { type: "tap"; index: number }
   | { type: "inspect"; slot: number }
   | { type: "probe" }
   | { type: "meter-reset" }
-  | { type: "input"; synth: boolean; level: number }
-  | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean };
+  | { type: "input"; synth: boolean; keys: boolean; level: number }
+  | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean }
+  | { type: "midi"; status: number; d1: number; d2: number };
+
+/** What the processor needs of a board engine: the TypeScript `Chain` and the Rust `RigChain` both fit. */
+interface Engine {
+  setSlots(slots: Slot[]): void;
+  process(input: Float32Array, output: Float32Array): void;
+  readonly taps: Float32Array[];
+  readonly faults: Fault[];
+}
 
 class RigProcessor extends AudioWorkletProcessor {
-  private chain: Chain | null = null;
+  private chain: Engine | null = null;
+  private engine: "ts" | "rust" = "ts";
   private slots: Slot[] = [];
   /** Built-ins plus stored modules, compiled here: the worklet has no DOM, token or network to reach. */
   private readonly registry: Record<string, ModuleDef> = { ...MODULES };
@@ -42,6 +55,10 @@ class RigProcessor extends AudioWorkletProcessor {
   private faultsSent = 0;
   /** The virtual guitar, used in place of the input when the source is a riff. */
   private readonly synth = new GuitarSynth(sampleRate);
+  /** Keys held on a MIDI keyboard. */
+  private readonly keys = new Keys();
+  private readonly piano = new ElectricPiano(sampleRate);
+  private useKeys = false;
   private useSynth = false;
   private synthLevel = 1;
   private beatTick = 0;
@@ -58,6 +75,7 @@ class RigProcessor extends AudioWorkletProcessor {
       const m = e.data;
       if (m.type === "init") {
         this.wasm = m.module;
+        this.engine = m.engine;
         this.slots = m.slots;
         this.chain = this.newChain();
         this.port.postMessage({ type: "ready" });
@@ -75,11 +93,16 @@ class RigProcessor extends AudioWorkletProcessor {
       } else if (m.type === "meter-reset") this.meter.reset();
       else if (m.type === "input") {
         this.useSynth = m.synth;
+        this.useKeys = m.keys;
         this.synthLevel = m.level;
       } else if (m.type === "riff") {
         this.endedSent = false;
         if (m.riff) this.synth.play(m.riff, m.loop, m.keep);
         else this.synth.stop();
+      } else if (m.type === "midi") {
+        this.piano.handle(m.status, m.d1, m.d2);
+        if (this.keys.handle(m.status, m.d1, m.d2))
+          this.port.postMessage({ type: "keys", notes: this.keys.sounding });
       } else if (m.type === "probe") {
         this.probeLeft = PROBE_FRAMES;
         this.probePos = 0;
@@ -89,8 +112,13 @@ class RigProcessor extends AudioWorkletProcessor {
 
   private wasm: WebAssembly.Module | null = null;
 
-  private newChain(): Chain {
-    const chain = new Chain(this.wasm as WebAssembly.Module, sampleRate, this.registry);
+  private newChain(): Engine {
+    const wasm = this.wasm as WebAssembly.Module;
+    // the Rust chain has no stored modules yet (ADR-0012): they run in the TypeScript engine only
+    const chain =
+      this.engine === "rust"
+        ? new RigChain(new WebAssembly.Instance(wasm, {}), sampleRate)
+        : new Chain(wasm, sampleRate, this.registry);
     chain.setSlots(this.slots);
     return chain;
   }
@@ -153,6 +181,9 @@ class RigProcessor extends AudioWorkletProcessor {
       if (++this.beatTick % 16 === 0)
         // about 23 times a second: the editor's playhead
         this.port.postMessage({ type: "beat", beat: this.synth.beat, ended: this.endedOnce() });
+      for (let i = 0; i < BLOCK; i++) this.tmpIn[i] = (this.tmpIn[i] as number) * this.synthLevel;
+    } else if (this.useKeys) {
+      this.piano.process(this.tmpIn);
       for (let i = 0; i < BLOCK; i++) this.tmpIn[i] = (this.tmpIn[i] as number) * this.synthLevel;
     } else this.tmpIn.set(input ?? this.tmpOut.fill(0));
     chain.process(this.tmpIn, this.tmpOut);

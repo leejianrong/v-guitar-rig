@@ -112,6 +112,25 @@ describe("structural changes", () => {
     expect(maxStep(out, 200 * BLOCK, 210 * BLOCK)).toBeLessThanOrEqual(maxStep(base) + 0.01);
   });
 
+  it("a swap never makes the output louder than the signal it fades", () => {
+    // unity gain either way, so wet and dry are identical: anything above the input level is a bug
+    const unity: ModuleDef = {
+      ...probe,
+      id: "unity@1",
+      params: [],
+      create: () => ({
+        process: (i, o) => {
+          o.set(i);
+        },
+      }),
+    };
+    const c = new Chain(wasm, 48000, { "unity@1": unity });
+    c.setSlots([slot("u", "unity@1")]);
+    const input = new Float32Array(BLOCK * 200).fill(0.5);
+    const out = run(c, input, (b) => b === 50 && c.setSlots([slot("u", "unity@1", {}, true)]));
+    expect(Math.max(...out)).toBeLessThanOrEqual(0.5 + 1e-6);
+  });
+
   it(`the change lands within ${FADE_MS * 2 + 6} ms`, () => {
     const c = new Chain(wasm);
     c.setSlots([slot("o", "overdrive@1")]);
@@ -164,7 +183,9 @@ describe("starter pedals pass the stability gate", () => {
       Float32Array.from({ length: n }, (_, i) => (Math.floor(i / 60) % 2 ? 1 : -1)),
     dc: (n) => new Float32Array(n).fill(1),
   };
-  for (const id of Object.keys(MODULES).filter((m) => m !== "diode-clipper@1")) {
+  // the circuit and capture modules need the real core, so their gate is in the integration tests
+  const needsCore = (m: string) => m === "diode-clipper@1" || MODULES[m]?.sampleRate !== undefined;
+  for (const id of Object.keys(MODULES).filter((m) => !needsCore(m))) {
     it.each(Object.keys(stimuli))(`${id} stays finite and bounded on %s`, (name) => {
       const c = new Chain(wasm);
       c.setSlots([slot("m", id)]);

@@ -67,11 +67,15 @@ const USAGE = `rig: virtual guitar rig
 
 Exit codes: 0 ok, 1 error, 2 validation, 3 stale rev, 4 module failure.`;
 
+/** `RIG_WASM`, else the core shipped next to `rig.mjs` in a release, else the workspace build. */
 function wasmPath(io: Io): string {
+  const beside = new URL("./rig_core.wasm", import.meta.url).pathname;
   return (
     io.env.RIG_WASM ??
-    new URL("../../../target/wasm32-unknown-unknown/release/rig_core.wasm", import.meta.url)
-      .pathname
+    (existsSync(beside)
+      ? beside
+      : new URL("../../../target/wasm32-unknown-unknown/release/rig_core.wasm", import.meta.url)
+          .pathname)
   );
 }
 

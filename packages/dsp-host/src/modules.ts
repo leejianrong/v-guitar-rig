@@ -1,4 +1,6 @@
 import type { ParamSpec } from "@rig/shared";
+import { captureModule } from "./capture";
+import { NAM_TEST } from "./captures/nam-test";
 import { DIODE_CLIPPER, RigCircuit } from "./core";
 import { STARTER } from "./starter";
 
@@ -24,6 +26,8 @@ export interface ModuleInfo {
   category: "drive" | "time" | "mod" | "dynamics" | "amp" | "cab";
   description: string;
   params: ParamSpec[];
+  /** The only sample rate this module runs at, when it is a capture trained at one. */
+  sampleRate?: number;
   visual?(params: Readonly<Record<string, number>>): Visual;
 }
 
@@ -65,8 +69,16 @@ const diodeClipper: ModuleDef = {
   },
 };
 
+/** The licence-cleared stand-in capture (ADR-0009): a small WaveNet from the NAM core's own examples. */
+const namTest = captureModule({
+  id: "nam-test@1",
+  name: "NAM Test Capture",
+  description: "A small Neural Amp Modeler capture, run by the rig's own WaveNet.",
+  model: NAM_TEST,
+});
+
 export const MODULES: Record<string, ModuleDef> = Object.fromEntries(
-  [diodeClipper, ...STARTER].map((m) => [m.id, m]),
+  [diodeClipper, namTest, ...STARTER].map((m) => [m.id, m]),
 );
 
 export const KNOWN_MODULES: ReadonlySet<string> = new Set(Object.keys(MODULES));

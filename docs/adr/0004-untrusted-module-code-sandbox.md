@@ -1,6 +1,6 @@
 # ADR-0004: Generated module code is untrusted and runs only in sandboxed scopes
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: the TypeScript sandbox goes away with TypeScript modules; WASM modules are the sandboxed path.
 - Date: 2026-11-03
 - Deciders: Jian
 
@@ -19,11 +19,11 @@ Behavioral modules are written by an LLM from user prompts and executed on the u
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Trust generated code | The user's LLM is not the project's code; a single bad loop kills audio or worse |
-| WASM-only modules | Raises LLM authoring cost; sandboxing benefit mostly already provided by worklet scope |
-| Process-level containers per render | Heavy for an interactive loop; revisit if hosted |
+| Option                              | Why not                                                                                |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| Trust generated code                | The user's LLM is not the project's code; a single bad loop kills audio or worse       |
+| WASM-only modules                   | Raises LLM authoring cost; sandboxing benefit mostly already provided by worklet scope |
+| Process-level containers per render | Heavy for an interactive loop; revisit if hosted                                       |
 
 ## Consequences
 

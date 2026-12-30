@@ -17,11 +17,11 @@ M1 is a personal proof of concept deployed with docker compose. Later the user w
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
+| Option                      | Why not                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------- |
 | Hosted multi-user app first | Doubles scope (auth, tenancy, abuse of generated code) before the core is proven |
-| Database (SQLite/Postgres) | Hides the rig from the user and from git; no gain at this size |
-| Browser-only with IndexedDB | The agent cannot reach it; breaks MCP/CLI |
+| Database (SQLite/Postgres)  | Hides the rig from the user and from git; no gain at this size                   |
+| Browser-only with IndexedDB | The agent cannot reach it; breaks MCP/CLI                                        |
 
 ## Consequences
 

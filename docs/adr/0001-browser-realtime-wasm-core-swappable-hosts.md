@@ -1,6 +1,6 @@
 # ADR-0001: Realtime audio runs in the browser on a WASM DSP core with swappable hosts
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR-0012: live audio moves to a native engine; the browser keeps a playground running the same Rust core.
 - Date: 2026-11-03
 - Deciders: Jian
 
@@ -16,11 +16,11 @@ Latency target: round trip <= 40 ms (stretch 30), measured with a loopback test 
 
 ## Alternatives considered
 
-| Option | Why not |
-|--------|---------|
-| Browser-only with separate server DSP | Two codebases drift; offline render stops being trustworthy |
-| Native Windows engine (Rust, ASIO) | Cannot run in Docker/WSL; every playground visitor must install; two runtimes |
-| TS-only solver first, Rust later | V1 exists to test the real hot loop; a throwaway solver tests the wrong thing |
+| Option                                | Why not                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| Browser-only with separate server DSP | Two codebases drift; offline render stops being trustworthy                   |
+| Native Windows engine (Rust, ASIO)    | Cannot run in Docker/WSL; every playground visitor must install; two runtimes |
+| TS-only solver first, Rust later      | V1 exists to test the real hot loop; a throwaway solver tests the wrong thing |
 
 ## Consequences
 

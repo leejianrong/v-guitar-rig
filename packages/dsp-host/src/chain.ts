@@ -170,7 +170,10 @@ export class Chain {
         }
       } else {
         output[n] = (output[n] ?? 0) * (this.fadePos / F);
-        if (++this.fadePos >= F) this.state = "idle";
+        if (++this.fadePos >= F) {
+          this.state = "idle";
+          return; // full level from here: looping on would scale the rest of the block above 1
+        }
       }
     }
   }
