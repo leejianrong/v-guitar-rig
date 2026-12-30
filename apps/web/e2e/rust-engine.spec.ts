@@ -8,7 +8,6 @@ test("?engine=rust plays a preset through the Rust chain, with live scopes and m
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/?engine=rust");
   await page.getByRole("button", { name: "Load preset Cosmic Lead" }).click();
-  await page.getByLabel("Source").selectOption("riff");
   await page.getByRole("button", { name: "Start audio" }).click();
   await page.waitForFunction(() => window.__rig?.ready === true, undefined, { timeout: 30_000 });
   await expect(page.getByTestId("engine")).toHaveText("Rust (WASM)");
