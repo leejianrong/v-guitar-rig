@@ -1,4 +1,6 @@
 /** The Rust board engine (rig-core's `Chain`) behind the C ABI: what the playground's worklet will run (ADR-0012). */
+import type { Slot } from "@rig/shared";
+import type { Fault } from "./chain";
 import { lastError, type RigExports, utf8Encode } from "./core";
 
 export class RigChain {
@@ -24,7 +26,7 @@ export class RigChain {
   }
 
   /** Replace the board with a list of slots (the board file's shape). @throws with the core's message. */
-  setBoard(slots: unknown): void {
+  setSlots(slots: Slot[]): void {
     const [p, n] = this.text(JSON.stringify(slots));
     const ok = this.x.rig_chain_set_board(this.handle, p, n);
     this.x.rig_free(p, n);
@@ -50,8 +52,23 @@ export class RigChain {
     output.set(new Float32Array(this.x.memory.buffer, this.outPtr, n));
   }
 
-  faultCount(): number {
-    return this.x.rig_chain_fault_count(this.handle);
+  /** The signal entering the board, then after each slot. Views into WASM memory: read before the next call. */
+  get taps(): Float32Array[] {
+    const n = this.x.rig_chain_tap_count(this.handle);
+    return Array.from(
+      { length: n },
+      (_, i) =>
+        new Float32Array(
+          this.x.memory.buffer,
+          this.x.rig_chain_tap(this.handle, i),
+          this.blockFrames,
+        ),
+    );
+  }
+
+  get faults(): Fault[] {
+    this.x.rig_chain_faults(this.handle);
+    return JSON.parse(lastError(this.x));
   }
 
   destroy(): void {

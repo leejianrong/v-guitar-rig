@@ -11,6 +11,7 @@ import {
   LoudnessMeter,
   MODULES,
   type ModuleDef,
+  RigChain,
 } from "@rig/dsp-host";
 import type { Riff, Slot } from "@rig/shared";
 
@@ -18,7 +19,7 @@ const PROBE_FRAMES = 48000; // record one second after the click
 export const TAP_FRAME = 2048;
 
 type InMsg =
-  | { type: "init"; module: WebAssembly.Module; slots: Slot[] }
+  | { type: "init"; module: WebAssembly.Module; slots: Slot[]; engine: "ts" | "rust" }
   | { type: "slots"; slots: Slot[] }
   | { type: "modules"; sources: string[] }
   | { type: "tap"; index: number }
@@ -29,8 +30,17 @@ type InMsg =
   | { type: "riff"; riff: Riff | null; loop: boolean; keep: boolean }
   | { type: "midi"; status: number; d1: number; d2: number };
 
+/** What the processor needs of a board engine: the TypeScript `Chain` and the Rust `RigChain` both fit. */
+interface Engine {
+  setSlots(slots: Slot[]): void;
+  process(input: Float32Array, output: Float32Array): void;
+  readonly taps: Float32Array[];
+  readonly faults: Fault[];
+}
+
 class RigProcessor extends AudioWorkletProcessor {
-  private chain: Chain | null = null;
+  private chain: Engine | null = null;
+  private engine: "ts" | "rust" = "ts";
   private slots: Slot[] = [];
   /** Built-ins plus stored modules, compiled here: the worklet has no DOM, token or network to reach. */
   private readonly registry: Record<string, ModuleDef> = { ...MODULES };
@@ -65,6 +75,7 @@ class RigProcessor extends AudioWorkletProcessor {
       const m = e.data;
       if (m.type === "init") {
         this.wasm = m.module;
+        this.engine = m.engine;
         this.slots = m.slots;
         this.chain = this.newChain();
         this.port.postMessage({ type: "ready" });
@@ -101,8 +112,13 @@ class RigProcessor extends AudioWorkletProcessor {
 
   private wasm: WebAssembly.Module | null = null;
 
-  private newChain(): Chain {
-    const chain = new Chain(this.wasm as WebAssembly.Module, sampleRate, this.registry);
+  private newChain(): Engine {
+    const wasm = this.wasm as WebAssembly.Module;
+    // the Rust chain has no stored modules yet (ADR-0012): they run in the TypeScript engine only
+    const chain =
+      this.engine === "rust"
+        ? new RigChain(new WebAssembly.Instance(wasm, {}), sampleRate)
+        : new Chain(wasm, sampleRate, this.registry);
     chain.setSlots(this.slots);
     return chain;
   }

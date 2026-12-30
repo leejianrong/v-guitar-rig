@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   benchmarkHeadroom,
   benchmarkSlot,
+  engine,
   type GuitarInput,
   listInputs,
   loadWasm,
@@ -395,6 +396,8 @@ export function App() {
               Measure
             </button>
           </dd>
+          <dt>Engine</dt>
+          <dd data-testid="engine">{engine === "rust" ? "Rust (WASM)" : "TypeScript"}</dd>
           <dt>CPU headroom</dt>
           <dd>{headroom ? `${headroom.toFixed(1)}x real time` : "-"}</dd>
           <dt>Frame rate</dt>

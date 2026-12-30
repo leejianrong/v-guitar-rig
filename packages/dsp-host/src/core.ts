@@ -24,7 +24,9 @@ export interface RigExports {
     value: number,
   ): number;
   rig_chain_process(chain: number, input: number, output: number): void;
-  rig_chain_fault_count(chain: number): number;
+  rig_chain_tap_count(chain: number): number;
+  rig_chain_tap(chain: number, index: number): number;
+  rig_chain_faults(chain: number): number;
   rig_chain_destroy(chain: number): void;
 }
 

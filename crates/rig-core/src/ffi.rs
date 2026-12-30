@@ -188,13 +188,39 @@ pub unsafe extern "C" fn rig_chain_process(c: *mut Chain, input: *const f32, out
     );
 }
 
-/// How many modules have failed to build or gone non-finite since the board was set.
+/// How many blocks `rig_chain_tap` can return: the board input, then the output of each slot.
 ///
 /// # Safety
 /// `c` from `rig_chain_new`.
 #[no_mangle]
-pub unsafe extern "C" fn rig_chain_fault_count(c: *const Chain) -> usize {
-    (*c).faults.len()
+pub unsafe extern "C" fn rig_chain_tap_count(c: *const Chain) -> usize {
+    (*c).taps.len()
+}
+
+/// The `rig_block_frames()` f32s of tap `i`, valid until the board changes.
+///
+/// # Safety
+/// `c` from `rig_chain_new`; `i < rig_chain_tap_count(c)`.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_tap(c: *const Chain, i: usize) -> *const f32 {
+    (&(*c).taps)[i].as_ptr()
+}
+
+/// The modules that failed to build or went non-finite, as a JSON list of `{slotId, message}`. Written
+/// where `rig_error_*` reads it; returns the length.
+///
+/// # Safety
+/// `c` from `rig_chain_new`.
+#[no_mangle]
+pub unsafe extern "C" fn rig_chain_faults(c: *const Chain) -> usize {
+    let list: Vec<_> = (*c)
+        .faults
+        .iter()
+        .map(|f| serde_json::json!({"slotId": f.slot_id, "message": f.message}))
+        .collect();
+    let mut last = LAST_ERROR.lock().unwrap();
+    *last = serde_json::Value::from(list).to_string();
+    last.len()
 }
 
 /// # Safety

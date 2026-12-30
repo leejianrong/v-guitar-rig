@@ -3,6 +3,10 @@ import type { Riff, Slot } from "@rig/shared";
 import wasmUrl from "../../../target/wasm32-unknown-unknown/release/rig_core.wasm?url";
 import workletUrl from "./worklet.ts?worker&url";
 
+/** Which board engine plays: the TypeScript chain, or the Rust one with `?engine=rust` (ADR-0012). */
+export const engine: "ts" | "rust" =
+  new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "ts";
+
 export type Source = "tone" | "guitar" | "riff" | "file" | "keys";
 
 let wasm: Promise<WebAssembly.Module> | null = null;
@@ -139,7 +143,7 @@ export class Rig {
       node.port.onmessage = (e) => e.data.type === "ready" && resolve();
     });
     node.port.postMessage({ type: "modules", sources });
-    node.port.postMessage({ type: "init", module: await loadWasm(), slots });
+    node.port.postMessage({ type: "init", module: await loadWasm(), slots, engine });
     await ready;
 
     const gain = ctx.createGain();
